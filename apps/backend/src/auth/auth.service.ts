@@ -1,0 +1,74 @@
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as argon2 from 'argon2';
+import { PrismaService } from '../prisma/prisma.service';
+import { UserStatus } from '@prisma/client';
+import { LoginDto } from './dto/login.dto';
+import { AcceptInviteDto } from './dto/accept-invite.dto';
+import { JwtPayload } from './strategies/jwt.strategy';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  async login(dto: LoginDto): Promise<{ access_token: string }> {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user || user.status !== UserStatus.ACTIVE || !user.password_hash) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const valid = await argon2.verify(user.password_hash, dto.password);
+    if (!valid) throw new UnauthorizedException('Invalid credentials');
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { last_login_at: new Date() },
+    });
+
+    const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
+    return { access_token: this.jwt.sign(payload) };
+  }
+
+  async acceptInvite(dto: AcceptInviteDto): Promise<{ access_token: string }> {
+    const hashedToken = await argon2.hash(dto.token);
+
+    const user = await this.prisma.user.findFirst({
+      where: { status: UserStatus.INVITED },
+    });
+
+    if (!user || !user.invite_token || !user.invite_expires_at) {
+      throw new NotFoundException('Invalid or expired invite token');
+    }
+
+    const tokenValid = await argon2.verify(user.invite_token, dto.token);
+    if (!tokenValid) throw new BadRequestException('Invalid invite token');
+    if (user.invite_expires_at < new Date()) throw new BadRequestException('Invite token expired');
+
+    const password_hash = await argon2.hash(dto.password);
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password_hash,
+        status: UserStatus.ACTIVE,
+        invite_token: null,
+        invite_expires_at: null,
+      },
+    });
+
+    await this.prisma.invitation.update({
+      where: { user_id: user.id },
+      data: { accepted_at: new Date() },
+    });
+
+    const payload: JwtPayload = { sub: updated.id, email: updated.email, role: updated.role };
+    return { access_token: this.jwt.sign(payload) };
+  }
+}

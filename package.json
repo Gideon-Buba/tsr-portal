@@ -1,0 +1,16 @@
+{
+  "name": "tsr",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend"
+  ],
+  "scripts": {
+    "dev:backend": "yarn workspace @tsr/backend dev",
+    "dev:frontend": "yarn workspace @tsr/frontend dev",
+    "build:backend": "yarn workspace @tsr/backend build",
+    "build:frontend": "yarn workspace @tsr/frontend build"
+  },
+  "packageManager": "yarn@1.22.22"
+}

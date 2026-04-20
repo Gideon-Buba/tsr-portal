@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Surfaces — light */
+  --color-bg-base:       #F2F3F5;
+  --color-bg-surface:    #FFFFFF;
+  --color-bg-elevated:   #FFFFFF;
+  --color-bg-subtle:     #EAECF0;
+
+  /* Borders */
+  --color-border:        #DDE0E8;
+  --color-border-strong: #C4C8D4;
+
+  /* Text */
+  --color-text-primary:  #111827;
+  --color-text-secondary:#4B5563;
+  --color-text-muted:    #9CA3AF;
+  --color-text-inverse:  #FFFFFF;
+
+  /* Accent — NRS Red */
+  --color-accent:        #C41230;
+  --color-accent-dim:    rgba(196, 18, 48, 0.08);
+  --color-accent-hover:  #A50F28;
+
+  /* Semantic */
+  --color-success:       #059669;
+  --color-warning:       #D97706;
+  --color-danger:        #DC2626;
+  --color-info:          #2563EB;
+
+  /* RAG */
+  --color-rag-green:     #059669;
+  --color-rag-amber:     #D97706;
+  --color-rag-red:       #DC2626;
+
+  /* Status badge backgrounds */
+  --color-status-draft:      #F3F4F6;
+  --color-status-submitted:  rgba(37, 99, 235, 0.08);
+  --color-status-reviewed:   rgba(5, 150, 105, 0.08);
+  --color-status-returned:   rgba(220, 38, 38, 0.08);
+
+  /* Sidebar — dark slate, red accent */
+  --sidebar-width:  240px;
+  --sidebar-bg:     #18202E;
+  --sidebar-border: #242D40;
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--color-bg-base);
+    color: var(--color-text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+}
+
+@layer components {
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-bg-surface) 25%,
+      var(--color-bg-subtle) 50%,
+      var(--color-bg-surface) 75%
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+}

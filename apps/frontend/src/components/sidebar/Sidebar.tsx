@@ -1,0 +1,117 @@
+import { NavLink } from "react-router-dom";
+import {
+  LayoutDashboard,
+  FileText,
+  ClipboardCheck,
+  Users,
+  Calendar,
+  Building2,
+  type LucideIcon,
+} from "lucide-react";
+
+interface NavItem {
+  label: string;
+  to: string;
+  icon: LucideIcon;
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Reports",
+    items: [
+      { label: "All Reports", to: "/reports", icon: FileText },
+      { label: "Review Queue", to: "/reviews", icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      { label: "Users", to: "/admin/users", icon: Users },
+      { label: "Periods", to: "/admin/periods", icon: Calendar },
+      { label: "Org Structure", to: "/admin/org", icon: Building2 },
+    ],
+  },
+];
+
+function NavItemRow({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      className={({ isActive }) =>
+        [
+          "flex items-center gap-3 px-4 py-[10px] rounded text-sm font-medium transition-colors duration-150",
+          isActive
+            ? "bg-accent-dim text-accent border-l-2 border-accent pl-[14px]"
+            : "text-text-secondary hover:bg-bg-subtle hover:text-text-primary border-l-2 border-transparent pl-[14px]",
+        ].join(" ")
+      }
+    >
+      <Icon size={16} strokeWidth={1.5} />
+      {item.label}
+    </NavLink>
+  );
+}
+
+export default function Sidebar() {
+  return (
+    <aside className="fixed inset-y-0 left-0 flex flex-col w-sidebar bg-sidebar border-r border-sidebar-border z-20">
+      {/* Logo */}
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-sidebar-border">
+        <div className="w-7 h-7 rounded bg-accent flex items-center justify-center flex-shrink-0">
+          <span className="font-syne font-800 text-text-inverse text-xs leading-none">
+            T
+          </span>
+        </div>
+        <div>
+          <p className="font-syne font-semibold text-white text-[13px] leading-tight">
+            TSR Portal
+          </p>
+          <p className="text-text-muted text-[11px] leading-tight mt-0.5">
+            NRS · T&amp;S Group
+          </p>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto py-3 space-y-1">
+        {navGroups.map((group) => (
+          <div key={group.label}>
+            <p className="px-4 pt-4 pb-1.5 text-[10px] font-medium uppercase tracking-widest text-text-muted">
+              {group.label}
+            </p>
+            {group.items.map((item) => (
+              <NavItemRow key={item.to} item={item} />
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      {/* User info */}
+      <div className="border-t border-sidebar-border px-4 py-4">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-bg-subtle flex items-center justify-center flex-shrink-0">
+            <span className="text-text-secondary text-xs font-medium">GD</span>
+          </div>
+          <div className="min-w-0">
+            <p className="text-text-primary text-[13px] font-medium leading-tight truncate">
+              Group Director
+            </p>
+            <p className="text-text-muted text-[11px] leading-tight mt-0.5 font-mono truncate">
+              gd@nrs.gov.ng
+            </p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}

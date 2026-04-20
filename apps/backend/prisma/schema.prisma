@@ -1,0 +1,432 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  GD
+  DEPT_HEAD
+  UNIT_HEAD
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+}
+
+enum PeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  DEPT_REVIEWED
+  GD_REVIEWED
+  RETURNED
+}
+
+enum ReviewDecision {
+  APPROVED
+  RETURNED
+}
+
+enum ReviewerRole {
+  DEPT_HEAD
+  GD
+}
+
+enum RagStatus {
+  RED
+  AMBER
+  GREEN
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskStatus {
+  OPEN
+  MITIGATED
+  CLOSED
+}
+
+enum ChangeActivityType {
+  TRAINING
+  ENGAGEMENT
+  COMMUNICATION
+  CAPACITY_BUILDING
+  OTHER
+}
+
+enum ActivityStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ReadinessLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum PlanningDeliverableType {
+  STRATEGY_DOCUMENT
+  ANNUAL_PLAN
+  BRIEF
+  REPORT
+  OTHER
+}
+
+enum DeliverableStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+}
+
+enum EventType {
+  TOWN_HALL
+  RETREAT
+  LEADERSHIP_FORUM
+  CROSS_DIRECTORATE
+  OTHER
+}
+
+enum KpiTrend {
+  UP
+  DOWN
+  STABLE
+}
+
+enum EvaluationType {
+  PROCESS
+  IMPACT
+  BENEFITS_REALISATION
+}
+
+enum EvaluationStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum IssueSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IssueStatus {
+  OPEN
+  RESOLVED
+  ESCALATED
+}
+
+// ─── Org Structure ────────────────────────────────────────────────────────────
+
+model Group {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  departments Department[]
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+}
+
+model Department {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  group_id   String
+  group      Group    @relation(fields: [group_id], references: [id])
+  units      Unit[]
+  users      User[]
+  reports    Report[]
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Unit {
+  id            String     @id @default(uuid())
+  name          String     @unique
+  department_id String
+  department    Department @relation(fields: [department_id], references: [id])
+  users         User[]
+  reports       Report[]
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+}
+
+// ─── Users & Auth ─────────────────────────────────────────────────────────────
+
+model User {
+  id                String       @id @default(uuid())
+  full_name         String
+  email             String       @unique
+  password_hash     String?
+  role              UserRole
+  status            UserStatus   @default(INVITED)
+  department_id     String?
+  department        Department?  @relation(fields: [department_id], references: [id])
+  unit_id           String?
+  unit              Unit?        @relation(fields: [unit_id], references: [id])
+  invite_token      String?
+  invite_expires_at DateTime?
+  last_login_at     DateTime?
+  created_at        DateTime     @default(now())
+  updated_at        DateTime     @updatedAt
+  invitations_sent  Invitation[] @relation("InvitedBy")
+  invitation        Invitation?  @relation("InvitedUser")
+}
+
+model Invitation {
+  id          String    @id @default(uuid())
+  user_id     String    @unique
+  user        User      @relation("InvitedUser", fields: [user_id], references: [id])
+  invited_by  String
+  inviter     User      @relation("InvitedBy", fields: [invited_by], references: [id])
+  accepted_at DateTime?
+  created_at  DateTime  @default(now())
+}
+
+// ─── Reporting Periods ────────────────────────────────────────────────────────
+
+model ReportingPeriod {
+  id         String       @id @default(uuid())
+  name       String
+  start_date DateTime
+  end_date   DateTime
+  deadline   DateTime
+  status     PeriodStatus @default(OPEN)
+  reports    Report[]
+  created_at DateTime     @default(now())
+  updated_at DateTime     @updatedAt
+}
+
+// ─── Reports ──────────────────────────────────────────────────────────────────
+
+model Report {
+  id            String          @id @default(uuid())
+  period_id     String
+  period        ReportingPeriod @relation(fields: [period_id], references: [id])
+  department_id String?
+  department    Department?     @relation(fields: [department_id], references: [id])
+  unit_id       String?
+  unit          Unit?           @relation(fields: [unit_id], references: [id])
+  status        ReportStatus    @default(DRAFT)
+  submitted_at  DateTime?
+  created_at    DateTime        @default(now())
+  updated_at    DateTime        @updatedAt
+
+  reviews                ReportReview[]
+
+  // Strategic Initiatives content
+  initiative_entries     InitiativeEntry[]
+
+  // Change Management content
+  change_activity_entries ChangeActivityEntry[]
+  adoption_records        AdoptionRecord[]
+
+  // Planning & Strategy content
+  planning_deliverables  PlanningDeliverable[]
+  event_entries          EventEntry[]
+
+  // Monitoring & Evaluation content
+  kpi_entries            KpiEntry[]
+  evaluation_entries     EvaluationEntry[]
+  org_health_entries     OrgHealthEntry[]
+
+  // Single Window Operations content
+  sw_operational_entries SwOperationalEntry[]
+  sw_issue_entries       SwIssueEntry[]
+
+  @@unique([period_id, unit_id])
+  @@unique([period_id, department_id])
+}
+
+model ReportReview {
+  id           String         @id @default(uuid())
+  report_id    String
+  report       Report         @relation(fields: [report_id], references: [id])
+  reviewer_role ReviewerRole
+  decision     ReviewDecision
+  comment      String?
+  reviewed_at  DateTime       @default(now())
+
+  @@unique([report_id, reviewer_role])
+}
+
+// ─── Strategic Initiatives Content ───────────────────────────────────────────
+
+model InitiativeEntry {
+  id               String              @id @default(uuid())
+  report_id        String
+  report           Report              @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  name             String
+  sponsor          String
+  rag_status       RagStatus
+  percent_complete Int
+  target_date      DateTime
+  created_at       DateTime            @default(now())
+  updated_at       DateTime            @updatedAt
+  milestones       InitiativeMilestone[]
+  risks            InitiativeRisk[]
+}
+
+model InitiativeMilestone {
+  id           String          @id @default(uuid())
+  entry_id     String
+  entry        InitiativeEntry @relation(fields: [entry_id], references: [id], onDelete: Cascade)
+  description  String
+  due_date     DateTime
+  completed    Boolean         @default(false)
+  created_at   DateTime        @default(now())
+  updated_at   DateTime        @updatedAt
+}
+
+model InitiativeRisk {
+  id          String          @id @default(uuid())
+  entry_id    String
+  entry       InitiativeEntry @relation(fields: [entry_id], references: [id], onDelete: Cascade)
+  description String
+  severity    RiskSeverity
+  status      RiskStatus
+  created_at  DateTime        @default(now())
+  updated_at  DateTime        @updatedAt
+}
+
+// ─── Change Management Content ────────────────────────────────────────────────
+
+model ChangeActivityEntry {
+  id         String             @id @default(uuid())
+  report_id  String
+  report     Report             @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  type       ChangeActivityType
+  title      String
+  reach      Int
+  status     ActivityStatus
+  created_at DateTime           @default(now())
+  updated_at DateTime           @updatedAt
+}
+
+model AdoptionRecord {
+  id              String         @id @default(uuid())
+  report_id       String
+  report          Report         @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  directorate     String
+  readiness_level ReadinessLevel
+  barriers        String?
+  interventions   String?
+  created_at      DateTime       @default(now())
+  updated_at      DateTime       @updatedAt
+}
+
+// ─── Planning & Strategy Content ──────────────────────────────────────────────
+
+model PlanningDeliverable {
+  id          String                  @id @default(uuid())
+  report_id   String
+  report      Report                  @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  title       String
+  type        PlanningDeliverableType
+  status      DeliverableStatus
+  due_date    DateTime?
+  notes       String?
+  created_at  DateTime                @default(now())
+  updated_at  DateTime                @updatedAt
+}
+
+model EventEntry {
+  id            String     @id @default(uuid())
+  report_id     String
+  report        Report     @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  title         String
+  type          EventType
+  date          DateTime
+  attendee_count Int
+  outcomes      String?
+  action_items  String?
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+}
+
+// ─── Monitoring & Evaluation Content ─────────────────────────────────────────
+
+model KpiEntry {
+  id          String    @id @default(uuid())
+  report_id   String
+  report      Report    @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  metric_name String
+  target      Float
+  actual      Float
+  unit_label  String
+  trend       KpiTrend
+  notes       String?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+}
+
+model EvaluationEntry {
+  id               String           @id @default(uuid())
+  report_id        String
+  report           Report           @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  programme_name   String
+  evaluation_type  EvaluationType
+  findings         String?
+  status           EvaluationStatus
+  created_at       DateTime         @default(now())
+  updated_at       DateTime         @updatedAt
+}
+
+model OrgHealthEntry {
+  id              String   @id @default(uuid())
+  report_id       String
+  report          Report   @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  dimension       String
+  score           Float?
+  assessment      String?
+  recommendations String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+}
+
+// ─── Single Window Operations Content ────────────────────────────────────────
+
+model SwOperationalEntry {
+  id          String   @id @default(uuid())
+  report_id   String
+  report      Report   @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  metric_name String
+  value       Float
+  unit_label  String
+  notes       String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model SwIssueEntry {
+  id         String        @id @default(uuid())
+  report_id  String
+  report     Report        @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  title      String
+  severity   IssueSeverity
+  status     IssueStatus
+  notes      String?
+  created_at DateTime      @default(now())
+  updated_at DateTime      @updatedAt
+}

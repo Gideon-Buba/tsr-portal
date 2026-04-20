@@ -1,0 +1,5 @@
+# Covered by root .gitignore — backend-specific overrides only
+
+# Prisma local shadow db (created during migrate dev)
+prisma/migrations/dev.db
+prisma/migrations/dev.db-journal
