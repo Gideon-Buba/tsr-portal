@@ -11,7 +11,7 @@ export class CreateInitiativeEntryDto {
   @IsString()
   sponsor: string;
 
-  @ApiProperty({ enum: RagStatus, example: RagStatus.AMBER })
+  @ApiProperty({ enum: RagStatus, example: RagStatus.ON_TRACK })
   @IsEnum(RagStatus)
   rag_status: RagStatus;
 

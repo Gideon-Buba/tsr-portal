@@ -7,6 +7,7 @@ import { PeriodsModule } from './periods/periods.module';
 import { ReportsModule } from './reports/reports.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ContentModule } from './content/content.module';
+import { InitiativesModule } from './initiatives/initiatives.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ExportModule } from './export/export.module';
 
@@ -20,6 +21,7 @@ import { ExportModule } from './export/export.module';
     ReportsModule,
     ReviewsModule,
     ContentModule,
+    InitiativesModule,
     DashboardModule,
     ExportModule,
   ],

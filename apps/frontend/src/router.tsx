@@ -9,6 +9,8 @@ import ReviewViewPage from './pages/ReviewViewPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AdminPeriodsPage from './pages/AdminPeriodsPage'
 import AdminOrgPage from './pages/AdminOrgPage'
+import InitiativeRegistryPage from './pages/InitiativeRegistryPage'
+import InitiativeDetailPage from './pages/InitiativeDetailPage'
 
 export const router = createBrowserRouter([
   {
@@ -21,6 +23,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true,                         element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard',                   element: <GDDashboardPage /> },
+      { path: 'initiatives',                 element: <InitiativeRegistryPage /> },
+      { path: 'initiatives/:id',             element: <InitiativeDetailPage /> },
       { path: 'reports',                     element: <AllReportsPage /> },
       { path: 'reports/:reportId/submit',    element: <ReportSubmissionPage /> },
       { path: 'reports/:reportId/review',    element: <ReviewViewPage /> },

@@ -13,7 +13,7 @@ export class ExportService {
         department: true,
         unit: true,
         reviews: true,
-        initiative_entries: { include: { milestones: true, risks: true } },
+
         change_activity_entries: true,
         adoption_records: true,
         planning_deliverables: true,

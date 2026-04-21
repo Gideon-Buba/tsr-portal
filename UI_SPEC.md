@@ -1,200 +1,219 @@
 # TSR — UI Design Specification
 
 ## Read This Before Writing Any UI Code
-This file defines the visual language, component patterns, and design standards for the TSR frontend. Every component, page, and interaction must align with this spec. Do not default to generic patterns — this system is used by senior government officials and must feel authoritative, precise, and modern without being flashy.
+
+This file defines the visual language, component patterns, and interaction standards for the TSR frontend. Every component, page, and interaction must align with this spec. Do not default to generic patterns — this system is used by senior government officials and must feel authoritative, precise, and clean.
 
 ---
 
 ## Audience & Tone
+
 - **Users:** Group Director, Department Heads, Unit Heads — senior civil servants in a government revenue agency
-- **Context:** Internal reporting tool, used daily for structured work submissions and review
-- **Tone:** Refined institutional. Think a premium government intelligence dashboard — serious weight, quiet confidence, nothing decorative that doesn't earn its place
-- **NOT:** A startup SaaS app, a consumer product, a purple-gradient AI dashboard, or anything that looks like it came from a template
+- **Context:** Internal reporting and transformation management tool, used daily for structured work submissions, reviews, and initiative tracking
+- **Tone:** Refined institutional. Clean government intelligence dashboard — serious, structured, information-forward. Nothing decorative that doesn't earn its place.
+- **NOT:** A startup SaaS app, a consumer product, a dark-mode AI dashboard, or anything that looks like it came from a generic template
 
 ---
 
 ## Aesthetic Direction
+
 **Controlled density with editorial precision.**
 
-The interface should feel like a well-designed government briefing document that came to life on screen. Clean, structured, information-forward. Data and content are the hero — the UI frames them without competing.
+The interface feels like a well-designed government briefing document brought to life on screen. Light surfaces, strong typographic hierarchy, one sharp functional accent colour. Data is the hero — the UI frames it without competing.
 
 Key characteristics:
-- Structured grid with intentional use of whitespace — not generous padding everywhere, but deliberate breathing room where it matters
+- Light base with clean white cards — not a dark-mode app
 - Strong typographic hierarchy carries the user through the page
-- Muted base palette with one sharp functional accent
-- Subtle depth through shadow and layering, not gradients
-- Micro-interactions that feel precise and efficient, not playful
-- Tables and data displays that are genuinely readable, not just present
+- NRS Red as the single accent colour — used purposefully, never decoratively
+- Deep navy sidebar creates a clear structural anchor without feeling heavy
+- Subtle depth through borders and layering, not gradients or shadows
+- Tables and data displays that are genuinely readable
+- Micro-interactions that feel precise and efficient
 
 ---
 
 ## Typography
 
-```css
-/* Display / headings */
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&display=swap');
-
-/* Body / UI text */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
-
-/* Monospace — for IDs, status codes, timestamps */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+```
+Display / headings:  Syne           (600, 700, 800)
+Body / UI text:      DM Sans        (300, 400, 500, 600)
+Monospace:           JetBrains Mono (400, 500) — IDs, timestamps, codes
 ```
 
-| Element | Font | Weight | Size |
-|---|---|---|---|
-| Page titles | Syne | 700 | 24–28px |
-| Section headings | Syne | 600 | 18–20px |
-| Card titles | DM Sans | 600 | 15px |
-| Body text | DM Sans | 400 | 14px |
-| Labels / metadata | DM Sans | 500 | 12px, uppercase, tracked |
-| Timestamps / IDs | JetBrains Mono | 400 | 12px |
+| Element            | Font           | Weight | Size                        |
+| ------------------ | -------------- | ------ | --------------------------- |
+| Page titles        | Syne           | 700    | 24–28px                     |
+| Section headings   | Syne           | 600    | 18–20px                     |
+| Card titles        | DM Sans        | 600    | 15px                        |
+| Body text          | DM Sans        | 400    | 14px                        |
+| Labels / metadata  | DM Sans        | 500    | 11–12px, UPPERCASE, tracked |
+| Timestamps / IDs   | JetBrains Mono | 400    | 11–12px                     |
 
-**Never use:** Inter, Roboto, Arial, system-ui as the primary typeface.
+**Never use:** Inter, Roboto, Arial, or system-ui as the primary typeface.
 
 ---
 
-## Color System
+## Colour System
 
 ```css
 :root {
-  /* Base surfaces */
-  --color-bg-base:       #0F1117;   /* app background */
-  --color-bg-surface:    #181C27;   /* cards, panels */
-  --color-bg-elevated:   #1E2333;   /* modals, dropdowns */
-  --color-bg-subtle:     #242840;   /* hover states, subtle fills */
+  /* Surfaces — light theme */
+  --color-bg-base:       #F2F3F5;   /* app background */
+  --color-bg-surface:    #FFFFFF;   /* cards, panels */
+  --color-bg-elevated:   #FFFFFF;   /* inputs, dropdowns */
+  --color-bg-subtle:     #EAECF0;   /* hover states, table headers, subtle fills */
 
   /* Borders */
-  --color-border:        #2A2F45;
-  --color-border-strong: #363C56;
+  --color-border:        #DDE0E8;
+  --color-border-strong: #C4C8D4;
 
   /* Text */
-  --color-text-primary:  #E8EAF0;
-  --color-text-secondary:#9BA3BF;
-  --color-text-muted:    #5C6480;
-  --color-text-inverse:  #0F1117;
+  --color-text-primary:  #111827;
+  --color-text-secondary:#4B5563;
+  --color-text-muted:    #9CA3AF;
+  --color-text-inverse:  #FFFFFF;
 
-  /* Accent — NRS institutional green */
-  --color-accent:        #00C48C;
-  --color-accent-dim:    #00C48C1A;
-  --color-accent-hover:  #00D99A;
+  /* Accent — NRS Red */
+  --color-accent:        #C41230;
+  --color-accent-dim:    rgba(196, 18, 48, 0.08);
+  --color-accent-hover:  #A50F28;
 
-  /* Semantic — RAG status and system states */
-  --color-success:       #00C48C;
-  --color-warning:       #F5A623;
-  --color-danger:        #E5534B;
-  --color-info:          #4A9EFF;
+  /* Semantic */
+  --color-success:       #059669;
+  --color-warning:       #D97706;
+  --color-danger:        #DC2626;
+  --color-info:          #2563EB;
 
-  --color-rag-green:     #00C48C;
-  --color-rag-amber:     #F5A623;
-  --color-rag-red:       #E5534B;
+  /* RAG status */
+  --color-rag-green:     #059669;
+  --color-rag-amber:     #D97706;
+  --color-rag-red:       #DC2626;
 
-  /* Status badge backgrounds */
-  --color-status-draft:      #2A2F45;
-  --color-status-submitted:  #4A9EFF1A;
-  --color-status-reviewed:   #00C48C1A;
-  --color-status-returned:   #E5534B1A;
+  /* Status badge fills */
+  --color-status-draft:      #F3F4F6;
+  --color-status-submitted:  rgba(37, 99, 235, 0.08);
+  --color-status-reviewed:   rgba(5, 150, 105, 0.08);
+  --color-status-returned:   rgba(220, 38, 38, 0.08);
 
-  /* Sidebar */
+  /* Sidebar — deep navy */
   --sidebar-width:       240px;
-  --sidebar-bg:          #0C0F1A;
-  --sidebar-border:      #1E2333;
+  --sidebar-bg:          #18202E;
+  --sidebar-border:      #242D40;
 }
 ```
 
-**Theme:** Dark by default. Do not build a light mode unless explicitly requested.
+**Theme:** Light by default. Do not build a dark mode unless explicitly requested.
 
 ---
 
 ## Layout
 
 ### Shell Structure
+
 ```
-┌─────────────────────────────────────────────────────┐
-│  SIDEBAR (240px fixed)  │  MAIN CONTENT AREA         │
-│                         │                            │
-│  Logo / App name        │  Top bar (breadcrumb +     │
-│  ─────────────────      │  user menu)                │
-│  Nav items              │  ─────────────────────     │
-│  (grouped by role)      │  Page content              │
-│                         │                            │
-│  ─────────────────      │                            │
-│  User info (bottom)     │                            │
-└─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│  SIDEBAR (240px fixed)  │  MAIN CONTENT AREA              │
+│                         │                                 │
+│  Logo / App name        │  Top bar (breadcrumb +          │
+│  ─────────────────      │  notifications + user)          │
+│  Nav groups + items     │  ──────────────────────         │
+│                         │  Page content (max 1200px)      │
+│  ─────────────────      │                                 │
+│  User info + logout     │                                 │
+└──────────────────────────────────────────────────────────┘
 ```
 
-- Sidebar is fixed, never collapsible on desktop
-- Main content max-width: 1200px, centered within the content area
-- Page header (title + actions) always at top of content area
+- Sidebar: fixed, never collapsible on desktop, deep navy (`#18202E`), red accent on active items
+- Main content: max-width 1200px, centred within the content area
+- Page header (title + subtitle + actions row): always at the top of content
 - Content padding: 32px horizontal, 28px vertical
 
 ### Grid
-- 12-column grid within content area
-- Standard card layout: full-width, or 2-col (6+6), or 3-col (4+4+4)
-- Stat cards always in a row at the top of dashboard pages
+
+- 12-column grid within the content area
+- Standard layouts: full-width, 2-col (6+6), 3-col (4+4+4), or asymmetric (8+4, 7+5)
+- Stat/KPI cards always in a top row on dashboard pages
 
 ---
 
 ## Component Patterns
 
 ### Cards
+
 ```
-- Background: var(--color-bg-surface)
-- Border: 1px solid var(--color-border)
-- Border-radius: 8px
-- Padding: 20px 24px
-- No box-shadow by default — use border only
-- Hover (interactive cards): border-color transitions to var(--color-border-strong)
+background:    var(--color-bg-surface)
+border:        1px solid var(--color-border)
+border-radius: 8px
+padding:       20px 24px
+No box-shadow by default — border only
+Hover (interactive): border-color → var(--color-border-strong), 150ms ease
 ```
 
 ### Stat / KPI Cards
+
 ```
-- Large metric value: Syne 700, 32px, var(--color-text-primary)
-- Label: DM Sans 500 12px uppercase tracked, var(--color-text-muted)
-- Trend indicator: colored arrow + percentage, right-aligned
-- Accent left border (3px) in the relevant semantic color
+Metric value:  Syne 700, 32px, var(--color-text-primary)
+Label:         DM Sans 500, 11px, UPPERCASE, tracked, var(--color-text-muted)
+Trend:         coloured icon + text, right-aligned
+Accent border: 3px solid left edge in the relevant semantic colour
 ```
 
 ### Tables
+
 ```
-- Header: DM Sans 500 11px uppercase tracked, var(--color-text-muted)
-- Header bg: var(--color-bg-subtle)
-- Row border: 1px solid var(--color-border)
-- Row hover: background var(--color-bg-subtle)
-- Cell padding: 12px 16px
-- No outer border on the table itself — let it breathe
-- Zebra striping: off by default
+Header:       DM Sans 500, 11px, UPPERCASE, tracked, var(--color-text-muted)
+Header bg:    var(--color-bg-subtle)
+Row border:   1px solid var(--color-border)
+Row hover:    background var(--color-bg-subtle), 150ms ease
+Cell padding: 12px 16px
+No outer table border — contained within its card
+Zebra striping: off
 ```
 
 ### Status Badges
+
 ```
-- Pill shape: border-radius 100px
-- Padding: 3px 10px
-- Font: DM Sans 500 11px uppercase tracked
-- Use semantic background + text color pairs:
-    DRAFT      → bg: var(--color-status-draft),     text: var(--color-text-secondary)
-    SUBMITTED  → bg: var(--color-status-submitted),  text: var(--color-info)
-    REVIEWED   → bg: var(--color-status-reviewed),   text: var(--color-success)
-    RETURNED   → bg: var(--color-status-returned),   text: var(--color-danger)
+Shape:   pill — border-radius 9999px
+Padding: 3px 10px
+Font:    DM Sans 500, 11px, UPPERCASE, tracked
+
+DRAFT                    → bg var(--color-status-draft),     text var(--color-text-secondary)
+SUBMITTED                → bg var(--color-status-submitted),  text var(--color-info)
+DEPT_REVIEWED/GD_REVIEWED→ bg var(--color-status-reviewed),   text var(--color-success)
+RETURNED                 → bg var(--color-status-returned),   text var(--color-danger)
+OPEN                     → bg var(--color-status-reviewed),   text var(--color-success)
+CLOSED                   → bg var(--color-status-draft),      text var(--color-text-muted)
+```
+
+### Initiative Status Badges
+
+```
+PIPELINE     → bg #F3F4F6,                      text var(--color-text-secondary)
+ACTIVE       → bg rgba(37, 99, 235, 0.08),      text var(--color-info)
+ON_HOLD      → bg rgba(217, 119, 6, 0.08),      text var(--color-warning)
+COMPLETED    → bg rgba(5, 150, 105, 0.08),      text var(--color-success)
+DISCONTINUED → bg rgba(220, 38, 38, 0.08),      text var(--color-danger)
 ```
 
 ### RAG Indicators
+
 ```
-- Solid filled circle (8px) + label text
-- ON_TRACK  → var(--color-rag-green)
-- AT_RISK   → var(--color-rag-amber)
-- DELAYED   → var(--color-rag-red)
-- COMPLETED → var(--color-text-muted)
-- Always show label text alongside the dot — never dot alone
+8px solid circle + label text
+ON_TRACK  → var(--color-rag-green)  "On Track"
+AT_RISK   → var(--color-rag-amber)  "At Risk"
+DELAYED   → var(--color-rag-red)    "Delayed"
+COMPLETED → var(--color-text-muted) "Completed"
+Always show label alongside dot — never dot alone
 ```
 
 ### Buttons
+
 ```
 Primary:
   bg: var(--color-accent), text: var(--color-text-inverse)
   hover: var(--color-accent-hover)
   border-radius: 6px, padding: 8px 16px
-  font: DM Sans 500 14px
+  font: DM Sans 500, 14px
 
 Secondary:
   bg: transparent, border: 1px solid var(--color-border-strong)
@@ -204,101 +223,152 @@ Secondary:
 Danger:
   bg: transparent, border: 1px solid var(--color-danger)
   text: var(--color-danger)
-  hover: bg var(--color-danger), text: white
+  hover: bg var(--color-danger), text white
 
-- No border-radius above 8px on any button
-- No gradient backgrounds on buttons
-- Icon buttons: 36px × 36px square with 6px border-radius
+Icon button: 36×36px, border-radius 6px
+No border-radius above 8px on any button
+No gradient backgrounds
 ```
 
 ### Forms
+
 ```
-- Input bg: var(--color-bg-elevated)
-- Input border: 1px solid var(--color-border)
-- Input border (focused): var(--color-accent)
-- Input border-radius: 6px
-- Label: DM Sans 500 12px, var(--color-text-secondary), above the input
-- Error text: var(--color-danger), 12px, below the input
-- Textarea: min-height 100px, resize vertical only
-- Select: styled to match inputs — no browser default dropdowns
+Input / select / textarea:
+  bg:            var(--color-bg-elevated)
+  border:        1px solid var(--color-border)
+  border-radius: 6px
+  padding:       10px 14px
+  font:          DM Sans 400, 14px, var(--color-text-primary)
+  placeholder:   var(--color-text-muted)
+  focus border:  var(--color-accent)
+
+Label:      DM Sans 500, 11px, UPPERCASE, tracked, var(--color-text-secondary), above input
+Error text: var(--color-danger), 12px, below input
+Textarea:   min-height 100px, resize vertical only
+```
+
+### Drawers (slide-in panels)
+
+```
+Width:       384px (right-side only)
+bg:          var(--color-bg-surface)
+border-left: 1px solid var(--color-border)
+z-index:     40 (backdrop z-30, sidebar z-20)
+Backdrop:    fixed inset-0, bg black/50
+Always rendered via React Portal to document.body
+```
+
+### Tabs
+
+```
+Underline style — no pill/filled tabs
+Active:   border-bottom 2px solid var(--color-accent), text var(--color-text-primary), weight 500
+Inactive: text var(--color-text-muted), hover text var(--color-text-secondary)
+Tab bar:  border-bottom 1px solid var(--color-border), mb-6
+```
+
+### Progress Bars
+
+```
+Track:  var(--color-bg-subtle), border-radius 9999px, height 6px
+Fill:   colour matches RAG status or accent
+Label:  font-mono 11px, var(--color-text-muted), right of bar
 ```
 
 ### Sidebar Navigation
+
 ```
-- Item: DM Sans 500 14px, padding 10px 16px, border-radius 6px
-- Inactive: var(--color-text-secondary)
-- Active: bg var(--color-accent-dim), text var(--color-accent), left border 2px var(--color-accent)
-- Hover: bg var(--color-bg-subtle), text var(--color-text-primary)
-- Group label: DM Sans 500 10px uppercase tracked, var(--color-text-muted), padding 16px 16px 6px
-- Icons: 16px, always left of label, never solo
+Item:        DM Sans 500, 14px, padding 10px 16px, border-radius 6px
+Inactive:    text var(--color-text-secondary) on navy bg
+Active:      bg var(--color-accent-dim), text var(--color-accent),
+             border-left 2px solid var(--color-accent), pl 14px
+Hover:       bg rgba(255,255,255,0.05) on the navy bg
+Group label: DM Sans 500, 10px, UPPERCASE, tracked, var(--color-text-muted)
+Icons:       16px, stroke 1.5, always left of label
+```
+
+### Empty States
+
+```
+Icon:    Lucide 20px stroke 1.5, var(--color-text-muted)
+Heading: DM Sans 500, 15px, var(--color-text-secondary)
+Body:    DM Sans 400, 13px, var(--color-text-muted)
+Centred in container, py-16 minimum
+No illustrations
 ```
 
 ---
 
 ## Motion & Interaction
 
-- **Page transitions:** Fade in (opacity 0→1) + slight translate Y (8px→0), duration 200ms ease-out
-- **Card hover:** border-color transition 150ms ease
-- **Button hover:** background transition 120ms ease
-- **Sidebar active state:** background transition 150ms ease
-- **Modals:** Fade in + scale (0.97→1), 180ms ease-out
-- **Loading states:** Skeleton screens, not spinners, for content areas. Use a subtle shimmer animation across the skeleton.
-- **Form submission:** Button shows inline loading state (spinner replaces icon), never disables the whole form
+- **Page entry:** fade-in — opacity 0→1 + translateY 8px→0, 200ms ease-out
+- **Modals/drawers:** modal-in — opacity 0→1 + scale 0.97→1, 180ms ease-out
+- **Card hover:** border-color 150ms ease
+- **Button hover:** background 120ms ease
+- **Skeleton:** shimmer 1.4s ease infinite across bg-surface → bg-subtle
+- **Form submit:** inline spinner on button, never disable the whole form
 
-**No bounce, elastic, or spring animations.** This is not a consumer app.
-
----
-
-## Page-Specific Guidance
-
-### GD Dashboard
-- Top row: 4 stat cards (Total Reports, Submitted, Pending Review, Departments at Risk)
-- Below: Department status grid — one row per department showing RAG, submission progress bar, last activity
-- Right panel (or below on smaller screens): Recent activity feed — timestamped log of submissions and reviews
-- No pie charts. Use horizontal bar charts for progress, line charts for trends over periods.
-
-### Report Submission (Unit Head)
-- Stepped form — one section at a time, progress indicator at top
-- Each step maps to a content section (e.g. "Initiatives", "Risks", "Milestones")
-- Inline validation — don't wait for submit to show errors
-- Auto-save draft every 30 seconds, show last saved timestamp
-- Submit button only enabled when all required fields are filled
-
-### Review View (Dept Head / GD)
-- Split layout: report content (left, ~65%) + review panel (right, ~35%)
-- Review panel is sticky — stays visible as user scrolls through the report
-- Review panel contains: status badge, reviewer decision buttons (Approve / Return), comment textarea, previous review history
-- Returned reports highlight the reviewer comment prominently at top of the report
-
-### Admin — User Management
-- Table view of all users with columns: Name, Role, Department/Unit, Status, Last Login, Actions
-- Inline status toggle (Activate / Deactivate)
-- "Invite User" button opens a right-side drawer (not a modal) with the provisioning form
+No bounce, elastic, or spring animations.
 
 ---
 
-## What to Never Do
-- No purple, violet, or blue-purple gradients anywhere
-- No hero illustrations or stock-art-style SVG figures
-- No rounded corners above 12px (except avatar images)
-- No glassmorphism or frosted glass effects
-- No full-page loading spinners — use skeleton screens
-- No tooltip-only affordances — all interactive elements must have visible labels
-- No card hover effects that lift the card with a large drop shadow
-- No color used purely for decoration — every color must carry meaning
-- Never use a pie chart — use bar charts or numerical stats instead
+## Page-Level Patterns
+
+### Dashboard pages
+
+- Top row: 4 stat cards
+- Main: data table (8/12) + summary/activity panel (4/12)
+- No pie charts — bars or numbers only
+
+### Detail pages (e.g. Initiative Detail)
+
+- Full-width header block: title, metadata, status badge, RAG, progress bar
+- Tab strip below the header
+- Tab content in main area below
+
+### Registry / list pages
+
+- Filter bar below page header
+- Full-width table
+- "New …" primary button top-right in page header
+
+### Review pages
+
+- Split: content 65% left, sticky review panel 35% right
+
+### Admin pages
+
+- List table with inline actions
+- Drawers for create/edit — never full-page forms
+
+---
+
+## What Never to Do
+
+- No dark backgrounds outside the sidebar and login left-panel
+- No purple, violet, or blue-purple gradients
+- No hero illustrations or stock SVG
+- No rounded corners above 12px (except avatars)
+- No glassmorphism
+- No full-page spinners — skeleton screens only
+- No colour used purely decoratively
+- Never a pie chart
 - Never nest cards inside cards
+- Never hardcode hex values in component files — always reference CSS variables
 
 ---
 
 ## Iconography
-Use **Lucide React** exclusively. Size: 16px for UI icons, 20px for empty states. Stroke width: 1.5px. Never fill icons — always stroke only.
+
+Lucide React exclusively. UI icons: 16px, strokeWidth 1.5. Empty states: 20px. Never fill — stroke only.
 
 ---
 
 ## Accessibility Minimums
-- All interactive elements keyboard accessible
+
+- All interactive elements keyboard-accessible
 - Focus ring: 2px solid var(--color-accent), offset 2px
-- Minimum contrast ratio 4.5:1 for body text
-- All form inputs have associated labels
-- Status information never conveyed by color alone — always include text label
+- Minimum contrast 4.5:1 for body text
+- All inputs have associated `<label>`
+- Status never conveyed by colour alone — always include text
+- Icon-only buttons always have `aria-label`

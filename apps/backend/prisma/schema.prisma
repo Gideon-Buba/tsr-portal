@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ─── Enums ───────────────────────────────────────────────────────────────────
+// ─── Enums ────────────────────────────────────────────────────────────────────
 
 enum UserRole {
   ADMIN
@@ -45,10 +45,28 @@ enum ReviewerRole {
   GD
 }
 
+// RAG status — used across initiative lifecycle management
 enum RagStatus {
-  RED
-  AMBER
-  GREEN
+  ON_TRACK
+  AT_RISK
+  DELAYED
+  COMPLETED
+}
+
+// ─── Initiative enums ─────────────────────────────────────────────────────────
+
+enum InitiativeStatus {
+  PIPELINE
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  DISCONTINUED
+}
+
+enum MilestoneStatus {
+  PENDING
+  COMPLETED
+  MISSED
 }
 
 enum RiskSeverity {
@@ -61,8 +79,23 @@ enum RiskSeverity {
 enum RiskStatus {
   OPEN
   MITIGATED
-  CLOSED
+  ESCALATED
 }
+
+enum PilotStatus {
+  PLANNED
+  IN_PROGRESS
+  EVALUATING
+  SCALED
+  DISCONTINUED
+}
+
+enum HandoverStatus {
+  PENDING
+  COMPLETED
+}
+
+// ─── Other content enums ──────────────────────────────────────────────────────
 
 enum ChangeActivityType {
   TRAINING
@@ -190,8 +223,16 @@ model User {
   last_login_at     DateTime?
   created_at        DateTime     @default(now())
   updated_at        DateTime     @updatedAt
+
   invitations_sent  Invitation[] @relation("InvitedBy")
   invitation        Invitation?  @relation("InvitedUser")
+
+  // Initiative relations
+  initiatives_created  Initiative[]        @relation("InitiativeCreatedBy")
+  initiatives_assigned Initiative[]        @relation("InitiativeAssignedTo")
+  risks_raised         InitiativeRisk[]    @relation("RiskRaisedBy")
+  updates_posted       InitiativeUpdate[]  @relation("UpdatePostedBy")
+  handovers_signed     InitiativeHandover[] @relation("HandoverSignedOffBy")
 }
 
 model Invitation {
@@ -233,81 +274,121 @@ model Report {
   created_at    DateTime        @default(now())
   updated_at    DateTime        @updatedAt
 
-  reviews                ReportReview[]
-
-  // Strategic Initiatives content
-  initiative_entries     InitiativeEntry[]
-
-  // Change Management content
+  reviews                 ReportReview[]
   change_activity_entries ChangeActivityEntry[]
   adoption_records        AdoptionRecord[]
-
-  // Planning & Strategy content
-  planning_deliverables  PlanningDeliverable[]
-  event_entries          EventEntry[]
-
-  // Monitoring & Evaluation content
-  kpi_entries            KpiEntry[]
-  evaluation_entries     EvaluationEntry[]
-  org_health_entries     OrgHealthEntry[]
-
-  // Single Window Operations content
-  sw_operational_entries SwOperationalEntry[]
-  sw_issue_entries       SwIssueEntry[]
+  planning_deliverables   PlanningDeliverable[]
+  event_entries           EventEntry[]
+  kpi_entries             KpiEntry[]
+  evaluation_entries      EvaluationEntry[]
+  org_health_entries      OrgHealthEntry[]
+  sw_operational_entries  SwOperationalEntry[]
+  sw_issue_entries        SwIssueEntry[]
 
   @@unique([period_id, unit_id])
   @@unique([period_id, department_id])
 }
 
 model ReportReview {
-  id           String         @id @default(uuid())
-  report_id    String
-  report       Report         @relation(fields: [report_id], references: [id])
+  id            String         @id @default(uuid())
+  report_id     String
+  report        Report         @relation(fields: [report_id], references: [id])
   reviewer_role ReviewerRole
-  decision     ReviewDecision
-  comment      String?
-  reviewed_at  DateTime       @default(now())
+  decision      ReviewDecision
+  comment       String?
+  reviewed_at   DateTime       @default(now())
 
   @@unique([report_id, reviewer_role])
 }
 
-// ─── Strategic Initiatives Content ───────────────────────────────────────────
+// ─── Strategic Initiatives ────────────────────────────────────────────────────
 
-model InitiativeEntry {
-  id               String              @id @default(uuid())
-  report_id        String
-  report           Report              @relation(fields: [report_id], references: [id], onDelete: Cascade)
-  name             String
-  sponsor          String
-  rag_status       RagStatus
-  percent_complete Int
-  target_date      DateTime
-  created_at       DateTime            @default(now())
-  updated_at       DateTime            @updatedAt
-  milestones       InitiativeMilestone[]
-  risks            InitiativeRisk[]
+model Initiative {
+  id                     String            @id @default(uuid())
+  title                  String
+  description            String?
+  sponsor                String
+  department_owner       String
+  status                 InitiativeStatus  @default(PIPELINE)
+  rag_status             RagStatus         @default(ON_TRACK)
+  percent_complete       Int               @default(0)
+  start_date             DateTime?
+  target_date            DateTime?
+  actual_completion_date DateTime?
+  created_by_id          String
+  created_by             User              @relation("InitiativeCreatedBy", fields: [created_by_id], references: [id])
+  assigned_to_id         String?
+  assigned_to            User?             @relation("InitiativeAssignedTo", fields: [assigned_to_id], references: [id])
+  milestones             InitiativeMilestone[]
+  risks                  InitiativeRisk[]
+  pilots                 InitiativePilot[]
+  updates                InitiativeUpdate[]
+  handover               InitiativeHandover?
+  created_at             DateTime          @default(now())
+  updated_at             DateTime          @updatedAt
 }
 
 model InitiativeMilestone {
-  id           String          @id @default(uuid())
-  entry_id     String
-  entry        InitiativeEntry @relation(fields: [entry_id], references: [id], onDelete: Cascade)
-  description  String
-  due_date     DateTime
-  completed    Boolean         @default(false)
-  created_at   DateTime        @default(now())
-  updated_at   DateTime        @updatedAt
+  id            String          @id @default(uuid())
+  initiative_id String
+  initiative    Initiative      @relation(fields: [initiative_id], references: [id], onDelete: Cascade)
+  title         String
+  due_date      DateTime
+  status        MilestoneStatus @default(PENDING)
+  notes         String?
+  completed_at  DateTime?
+  created_at    DateTime        @default(now())
 }
 
 model InitiativeRisk {
-  id          String          @id @default(uuid())
-  entry_id    String
-  entry       InitiativeEntry @relation(fields: [entry_id], references: [id], onDelete: Cascade)
-  description String
-  severity    RiskSeverity
-  status      RiskStatus
-  created_at  DateTime        @default(now())
-  updated_at  DateTime        @updatedAt
+  id            String       @id @default(uuid())
+  initiative_id String
+  initiative    Initiative   @relation(fields: [initiative_id], references: [id], onDelete: Cascade)
+  description   String
+  severity      RiskSeverity
+  mitigation    String?
+  status        RiskStatus   @default(OPEN)
+  raised_by_id  String
+  raised_by     User         @relation("RiskRaisedBy", fields: [raised_by_id], references: [id])
+  raised_at     DateTime     @default(now())
+}
+
+model InitiativePilot {
+  id                 String      @id @default(uuid())
+  initiative_id      String?
+  initiative         Initiative? @relation(fields: [initiative_id], references: [id], onDelete: SetNull)
+  title              String
+  objective          String
+  status             PilotStatus @default(PLANNED)
+  start_date         DateTime?
+  end_date           DateTime?
+  outcome_summary    String?
+  evaluation_metrics Json?
+  created_at         DateTime    @default(now())
+  updated_at         DateTime    @updatedAt
+}
+
+model InitiativeHandover {
+  id                   String        @id @default(uuid())
+  initiative_id        String        @unique
+  initiative           Initiative    @relation(fields: [initiative_id], references: [id], onDelete: Cascade)
+  receiving_department String
+  handover_date        DateTime
+  notes                String?
+  status               HandoverStatus @default(PENDING)
+  signed_off_by_id     String?
+  signed_off_by        User?         @relation("HandoverSignedOffBy", fields: [signed_off_by_id], references: [id])
+  created_at           DateTime      @default(now())
+}
+
+model InitiativeUpdate {
+  id            String     @id @default(uuid())
+  initiative_id String
+  initiative    Initiative @relation(fields: [initiative_id], references: [id], onDelete: Cascade)
+  content       String
+  posted_by_id  String
+  posted_by     User       @relation("UpdatePostedBy", fields: [posted_by_id], references: [id])
+  created_at    DateTime   @default(now())
 }
 
 // ─── Change Management Content ────────────────────────────────────────────────
@@ -339,58 +420,58 @@ model AdoptionRecord {
 // ─── Planning & Strategy Content ──────────────────────────────────────────────
 
 model PlanningDeliverable {
-  id          String                  @id @default(uuid())
-  report_id   String
-  report      Report                  @relation(fields: [report_id], references: [id], onDelete: Cascade)
-  title       String
-  type        PlanningDeliverableType
-  status      DeliverableStatus
-  due_date    DateTime?
-  notes       String?
-  created_at  DateTime                @default(now())
-  updated_at  DateTime                @updatedAt
+  id         String                  @id @default(uuid())
+  report_id  String
+  report     Report                  @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  title      String
+  type       PlanningDeliverableType
+  status     DeliverableStatus
+  due_date   DateTime?
+  notes      String?
+  created_at DateTime                @default(now())
+  updated_at DateTime                @updatedAt
 }
 
 model EventEntry {
-  id            String     @id @default(uuid())
-  report_id     String
-  report        Report     @relation(fields: [report_id], references: [id], onDelete: Cascade)
-  title         String
-  type          EventType
-  date          DateTime
+  id             String    @id @default(uuid())
+  report_id      String
+  report         Report    @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  title          String
+  type           EventType
+  date           DateTime
   attendee_count Int
-  outcomes      String?
-  action_items  String?
-  created_at    DateTime   @default(now())
-  updated_at    DateTime   @updatedAt
+  outcomes       String?
+  action_items   String?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
 }
 
 // ─── Monitoring & Evaluation Content ─────────────────────────────────────────
 
 model KpiEntry {
-  id          String    @id @default(uuid())
+  id          String   @id @default(uuid())
   report_id   String
-  report      Report    @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  report      Report   @relation(fields: [report_id], references: [id], onDelete: Cascade)
   metric_name String
   target      Float
   actual      Float
   unit_label  String
   trend       KpiTrend
   notes       String?
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
 }
 
 model EvaluationEntry {
-  id               String           @id @default(uuid())
-  report_id        String
-  report           Report           @relation(fields: [report_id], references: [id], onDelete: Cascade)
-  programme_name   String
-  evaluation_type  EvaluationType
-  findings         String?
-  status           EvaluationStatus
-  created_at       DateTime         @default(now())
-  updated_at       DateTime         @updatedAt
+  id              String           @id @default(uuid())
+  report_id       String
+  report          Report           @relation(fields: [report_id], references: [id], onDelete: Cascade)
+  programme_name  String
+  evaluation_type EvaluationType
+  findings        String?
+  status          EvaluationStatus
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
 }
 
 model OrgHealthEntry {

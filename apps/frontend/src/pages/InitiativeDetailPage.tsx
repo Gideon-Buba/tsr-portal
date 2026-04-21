@@ -1,0 +1,679 @@
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Loader2, Plus, CheckCircle2, AlertTriangle, Circle, XCircle } from 'lucide-react'
+import { initiativesService } from '../services/initiatives.service'
+import type {
+  Initiative,
+  InitiativeStatus,
+  RagStatus,
+  MilestoneStatus,
+  RiskSeverity,
+  RiskStatus,
+  PilotStatus,
+} from '../types/initiatives'
+
+// ── Shared badge/indicator helpers ────────────────────────────────────────────
+
+const STATUS_STYLE: Record<InitiativeStatus, string> = {
+  PIPELINE:     'bg-[#F3F4F6] text-text-secondary',
+  ACTIVE:       'bg-[rgba(37,99,235,0.08)] text-info',
+  ON_HOLD:      'bg-[rgba(217,119,6,0.08)] text-warning',
+  COMPLETED:    'bg-[rgba(5,150,105,0.08)] text-success',
+  DISCONTINUED: 'bg-[rgba(220,38,38,0.08)] text-danger',
+}
+const STATUS_LABEL: Record<InitiativeStatus, string> = {
+  PIPELINE: 'Pipeline', ACTIVE: 'Active', ON_HOLD: 'On Hold', COMPLETED: 'Completed', DISCONTINUED: 'Discontinued',
+}
+const RAG_DOT: Record<RagStatus, string> = {
+  ON_TRACK: 'bg-success', AT_RISK: 'bg-warning', DELAYED: 'bg-danger', COMPLETED: 'bg-text-muted',
+}
+const RAG_LABEL: Record<RagStatus, string> = {
+  ON_TRACK: 'On Track', AT_RISK: 'At Risk', DELAYED: 'Delayed', COMPLETED: 'Completed',
+}
+const SEVERITY_STYLE: Record<RiskSeverity, string> = {
+  LOW: 'text-success', MEDIUM: 'text-warning', HIGH: 'text-danger', CRITICAL: 'text-danger font-bold',
+}
+const RISK_STATUS_STYLE: Record<RiskStatus, string> = {
+  OPEN: 'bg-[rgba(220,38,38,0.08)] text-danger',
+  MITIGATED: 'bg-[rgba(5,150,105,0.08)] text-success',
+  ESCALATED: 'bg-[rgba(217,119,6,0.08)] text-warning',
+}
+const MILESTONE_ICON: Record<MilestoneStatus, React.ReactNode> = {
+  PENDING:   <Circle size={15} strokeWidth={1.5} className="text-text-muted" />,
+  COMPLETED: <CheckCircle2 size={15} strokeWidth={1.5} className="text-success" />,
+  MISSED:    <XCircle size={15} strokeWidth={1.5} className="text-danger" />,
+}
+const PILOT_STATUS_STYLE: Record<PilotStatus, string> = {
+  PLANNED:      'bg-[#F3F4F6] text-text-secondary',
+  IN_PROGRESS:  'bg-[rgba(37,99,235,0.08)] text-info',
+  EVALUATING:   'bg-[rgba(217,119,6,0.08)] text-warning',
+  SCALED:       'bg-[rgba(5,150,105,0.08)] text-success',
+  DISCONTINUED: 'bg-[rgba(220,38,38,0.08)] text-danger',
+}
+
+// ── Tab definitions ───────────────────────────────────────────────────────────
+
+type TabKey = 'overview' | 'milestones' | 'risks' | 'pilots' | 'updates' | 'handover'
+const TABS: Array<{ key: TabKey; label: string }> = [
+  { key: 'overview',   label: 'Overview' },
+  { key: 'milestones', label: 'Milestones' },
+  { key: 'risks',      label: 'Risks' },
+  { key: 'pilots',     label: 'Pilots' },
+  { key: 'updates',    label: 'Updates' },
+  { key: 'handover',   label: 'Handover' },
+]
+
+// ── Tab content components ────────────────────────────────────────────────────
+
+function OverviewTab({ initiative }: { initiative: Initiative }) {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-bg-surface border border-border rounded-md p-5">
+          <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted mb-3">Details</p>
+          <dl className="space-y-3">
+            {[
+              ['Sponsor', initiative.sponsor],
+              ['Department', initiative.department_owner],
+              ['Assigned To', initiative.assigned_to?.full_name ?? '—'],
+              ['Created By', initiative.created_by.full_name],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-start justify-between gap-4">
+                <dt className="text-text-muted text-sm">{label}</dt>
+                <dd className="text-text-primary text-sm font-medium text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="bg-bg-surface border border-border rounded-md p-5">
+          <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted mb-3">Timeline</p>
+          <dl className="space-y-3">
+            {[
+              ['Start Date', initiative.start_date ? new Date(initiative.start_date).toLocaleDateString('en-GB') : '—'],
+              ['Target Date', initiative.target_date ? new Date(initiative.target_date).toLocaleDateString('en-GB') : '—'],
+              ['Completion', initiative.actual_completion_date ? new Date(initiative.actual_completion_date).toLocaleDateString('en-GB') : '—'],
+              ['Last Updated', new Date(initiative.updated_at).toLocaleDateString('en-GB')],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-start justify-between gap-4">
+                <dt className="text-text-muted text-sm">{label}</dt>
+                <dd className="text-text-primary text-sm font-medium font-mono">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      {initiative.description && (
+        <div className="bg-bg-surface border border-border rounded-md p-5">
+          <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted mb-2">Description</p>
+          <p className="text-text-secondary text-sm leading-relaxed">{initiative.description}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MilestonesTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ title: '', due_date: '', notes: '' })
+  const [loading, setLoading] = useState(false)
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      await initiativesService.addMilestone(initiative.id, form)
+      setForm({ title: '', due_date: '', notes: '' })
+      setAdding(false)
+      onRefresh()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function toggleStatus(milestoneId: string, current: MilestoneStatus) {
+    const next: MilestoneStatus = current === 'COMPLETED' ? 'PENDING' : 'COMPLETED'
+    await initiativesService.updateMilestone(milestoneId, { status: next })
+    onRefresh()
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-hover transition-colors">
+          <Plus size={14} strokeWidth={1.5} /> Add Milestone
+        </button>
+      </div>
+
+      {adding && (
+        <form onSubmit={handleAdd} className="bg-bg-surface border border-border rounded-md p-4 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Title</label>
+              <input
+                required
+                value={form.title}
+                onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
+                className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Due Date</label>
+              <input
+                type="date"
+                required
+                value={form.due_date}
+                onChange={e => setForm(p => ({ ...p, due_date: e.target.value }))}
+                className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none"
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="submit" disabled={loading} className="bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-1.5 rounded flex items-center gap-1.5 transition-colors disabled:opacity-70">
+              {loading && <Loader2 size={12} className="animate-spin" />}
+              Add
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="text-text-muted text-sm hover:text-text-secondary">Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {initiative.milestones.length === 0 && !adding ? (
+        <div className="py-12 text-center">
+          <p className="text-text-secondary font-medium text-[15px]">No milestones yet</p>
+          <p className="text-text-muted text-sm mt-1">Add milestones to track key deliverables.</p>
+        </div>
+      ) : (
+        <div className="bg-bg-surface border border-border rounded-md overflow-hidden">
+          {initiative.milestones.map((m, idx) => (
+            <div key={m.id} className={`flex items-center gap-4 px-4 py-3 ${idx < initiative.milestones.length - 1 ? 'border-b border-border' : ''}`}>
+              <button onClick={() => void toggleStatus(m.id, m.status)} className="flex-shrink-0 hover:opacity-70 transition-opacity">
+                {MILESTONE_ICON[m.status]}
+              </button>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm font-medium ${m.status === 'COMPLETED' ? 'line-through text-text-muted' : 'text-text-primary'}`}>{m.title}</p>
+                {m.notes && <p className="text-xs text-text-muted mt-0.5">{m.notes}</p>}
+              </div>
+              <span className="text-xs font-mono text-text-muted flex-shrink-0">
+                {new Date(m.due_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RisksTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ description: '', severity: 'MEDIUM' as RiskSeverity, mitigation: '' })
+  const [loading, setLoading] = useState(false)
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      await initiativesService.addRisk(initiative.id, form)
+      setForm({ description: '', severity: 'MEDIUM', mitigation: '' })
+      setAdding(false)
+      onRefresh()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-hover transition-colors">
+          <Plus size={14} strokeWidth={1.5} /> Log Risk
+        </button>
+      </div>
+
+      {adding && (
+        <form onSubmit={handleAdd} className="bg-bg-surface border border-border rounded-md p-4 space-y-3">
+          <div>
+            <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Description</label>
+            <textarea
+              required
+              value={form.description}
+              onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
+              rows={2}
+              className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none resize-none"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Severity</label>
+              <select
+                value={form.severity}
+                onChange={e => setForm(p => ({ ...p, severity: e.target.value as RiskSeverity }))}
+                className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none appearance-none"
+              >
+                {(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as RiskSeverity[]).map(s => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Mitigation</label>
+              <input
+                value={form.mitigation}
+                onChange={e => setForm(p => ({ ...p, mitigation: e.target.value }))}
+                placeholder="Optional"
+                className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none"
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="submit" disabled={loading} className="bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-1.5 rounded flex items-center gap-1.5 transition-colors disabled:opacity-70">
+              {loading && <Loader2 size={12} className="animate-spin" />}
+              Log Risk
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="text-text-muted text-sm hover:text-text-secondary">Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {initiative.risks.length === 0 && !adding ? (
+        <div className="py-12 text-center">
+          <p className="text-text-secondary font-medium text-[15px]">No risks logged</p>
+          <p className="text-text-muted text-sm mt-1">Log risks to maintain an active risk register.</p>
+        </div>
+      ) : (
+        <div className="bg-bg-surface border border-border rounded-md overflow-hidden">
+          <table className="w-full">
+            <thead>
+              <tr className="bg-bg-subtle">
+                {['Description', 'Severity', 'Status', 'Mitigation', 'Raised By'].map(h => (
+                  <th key={h} className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest text-text-muted">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {initiative.risks.map((r, idx) => (
+                <tr key={r.id} className={idx < initiative.risks.length - 1 ? 'border-b border-border' : ''}>
+                  <td className="px-4 py-3 text-text-primary text-sm max-w-xs">{r.description}</td>
+                  <td className="px-4 py-3">
+                    <span className={`text-xs font-medium ${SEVERITY_STYLE[r.severity]}`}>{r.severity}</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider ${RISK_STATUS_STYLE[r.status]}`}>
+                      {r.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-text-secondary text-sm">{r.mitigation ?? '—'}</td>
+                  <td className="px-4 py-3 text-text-muted text-sm">{r.raised_by.full_name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PilotsTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ title: '', objective: '', start_date: '', end_date: '' })
+  const [loading, setLoading] = useState(false)
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      await initiativesService.addPilot(initiative.id, form)
+      setForm({ title: '', objective: '', start_date: '', end_date: '' })
+      setAdding(false)
+      onRefresh()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <button onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-hover transition-colors">
+          <Plus size={14} strokeWidth={1.5} /> Add Pilot
+        </button>
+      </div>
+
+      {adding && (
+        <form onSubmit={handleAdd} className="bg-bg-surface border border-border rounded-md p-4 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Title</label>
+              <input required value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Objective</label>
+              <input required value={form.objective} onChange={e => setForm(p => ({ ...p, objective: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Start Date</label>
+              <input type="date" value={form.start_date} onChange={e => setForm(p => ({ ...p, start_date: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">End Date</label>
+              <input type="date" value={form.end_date} onChange={e => setForm(p => ({ ...p, end_date: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="submit" disabled={loading} className="bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-1.5 rounded flex items-center gap-1.5 transition-colors disabled:opacity-70">
+              {loading && <Loader2 size={12} className="animate-spin" />} Add
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="text-text-muted text-sm hover:text-text-secondary">Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {initiative.pilots.length === 0 && !adding ? (
+        <div className="py-12 text-center">
+          <p className="text-text-secondary font-medium text-[15px]">No pilots recorded</p>
+          <p className="text-text-muted text-sm mt-1">Track pilot programmes before full-scale deployment.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          {initiative.pilots.map(p => (
+            <div key={p.id} className="bg-bg-surface border border-border rounded-md p-4">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <p className="text-text-primary text-sm font-medium">{p.title}</p>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide flex-shrink-0 ${PILOT_STATUS_STYLE[p.status]}`}>
+                  {p.status.replace('_', ' ')}
+                </span>
+              </div>
+              <p className="text-text-muted text-xs leading-relaxed">{p.objective}</p>
+              {(p.start_date || p.end_date) && (
+                <p className="text-text-muted text-xs font-mono mt-2">
+                  {p.start_date ? new Date(p.start_date).toLocaleDateString('en-GB') : '?'} → {p.end_date ? new Date(p.end_date).toLocaleDateString('en-GB') : 'Ongoing'}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function UpdatesTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
+  const [content, setContent] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handlePost(e: React.FormEvent) {
+    e.preventDefault()
+    if (!content.trim()) return
+    setLoading(true)
+    try {
+      await initiativesService.postUpdate(initiative.id, content)
+      setContent('')
+      onRefresh()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={handlePost} className="bg-bg-surface border border-border rounded-md p-4 space-y-3">
+        <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Post an Update</label>
+        <textarea
+          value={content}
+          onChange={e => setContent(e.target.value)}
+          placeholder="What's the current status? Any blockers or key developments?"
+          rows={3}
+          className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm placeholder:text-text-muted focus:border-accent focus:outline-none resize-none"
+        />
+        <button
+          type="submit"
+          disabled={loading || !content.trim()}
+          className="bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-2 rounded flex items-center gap-1.5 transition-colors disabled:opacity-70"
+        >
+          {loading && <Loader2 size={12} className="animate-spin" />}
+          Post Update
+        </button>
+      </form>
+
+      {initiative.updates.length === 0 ? (
+        <div className="py-8 text-center">
+          <p className="text-text-muted text-sm">No updates posted yet.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {initiative.updates.map(u => (
+            <div key={u.id} className="bg-bg-surface border border-border rounded-md p-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-text-primary text-sm font-medium">{u.posted_by.full_name}</p>
+                <p className="text-text-muted text-xs font-mono">
+                  {new Date(u.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                </p>
+              </div>
+              <p className="text-text-secondary text-sm leading-relaxed">{u.content}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function HandoverTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
+  const [adding, setAdding] = useState(false)
+  const [form, setForm] = useState({ receiving_department: '', handover_date: '', notes: '' })
+  const [loading, setLoading] = useState(false)
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    try {
+      await initiativesService.createHandover(initiative.id, form)
+      setAdding(false)
+      onRefresh()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleSignOff() {
+    if (!initiative.handover) return
+    await initiativesService.signOffHandover(initiative.handover.id)
+    onRefresh()
+  }
+
+  if (!initiative.handover && !adding) {
+    return (
+      <div className="py-12 text-center space-y-3">
+        <AlertTriangle size={20} strokeWidth={1.5} className="text-text-muted mx-auto" />
+        <p className="text-text-secondary font-medium text-[15px]">No handover record</p>
+        <p className="text-text-muted text-sm">Create a handover record when this initiative is ready for transfer.</p>
+        <button
+          onClick={() => setAdding(true)}
+          className="inline-flex items-center gap-1.5 bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-2 rounded transition-colors"
+        >
+          <Plus size={14} strokeWidth={1.5} /> Create Handover
+        </button>
+      </div>
+    )
+  }
+
+  if (adding) {
+    return (
+      <form onSubmit={handleCreate} className="bg-bg-surface border border-border rounded-md p-5 space-y-4 max-w-lg">
+        <p className="font-syne font-semibold text-text-primary">Handover Details</p>
+        <div>
+          <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Receiving Department</label>
+          <input required value={form.receiving_department} onChange={e => setForm(p => ({ ...p, receiving_department: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Handover Date</label>
+          <input type="date" required value={form.handover_date} onChange={e => setForm(p => ({ ...p, handover_date: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none" />
+        </div>
+        <div>
+          <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Notes</label>
+          <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} rows={3} className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none resize-none" />
+        </div>
+        <div className="flex gap-2">
+          <button type="submit" disabled={loading} className="bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-2 rounded flex items-center gap-1.5 transition-colors disabled:opacity-70">
+            {loading && <Loader2 size={12} className="animate-spin" />} Create
+          </button>
+          <button type="button" onClick={() => setAdding(false)} className="border border-border-strong text-text-primary text-sm font-medium px-4 py-2 rounded hover:bg-bg-subtle transition-colors">Cancel</button>
+        </div>
+      </form>
+    )
+  }
+
+  const h = initiative.handover!
+  return (
+    <div className="max-w-lg space-y-4">
+      <div className="bg-bg-surface border border-border rounded-md p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="font-syne font-semibold text-text-primary">Handover Record</p>
+          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider ${h.status === 'COMPLETED' ? 'bg-[rgba(5,150,105,0.08)] text-success' : 'bg-[rgba(217,119,6,0.08)] text-warning'}`}>
+            {h.status}
+          </span>
+        </div>
+        {[
+          ['To', h.receiving_department],
+          ['Date', new Date(h.handover_date).toLocaleDateString('en-GB')],
+          ['Signed Off By', h.signed_off_by?.full_name ?? 'Pending'],
+        ].map(([label, value]) => (
+          <div key={label} className="flex items-start justify-between gap-4">
+            <dt className="text-text-muted text-sm">{label}</dt>
+            <dd className="text-text-primary text-sm font-medium">{value}</dd>
+          </div>
+        ))}
+        {h.notes && <p className="text-text-secondary text-sm border-t border-border pt-3">{h.notes}</p>}
+      </div>
+      {h.status === 'PENDING' && (
+        <button onClick={() => void handleSignOff()} className="flex items-center gap-2 bg-success text-white text-sm font-medium px-4 py-2 rounded transition-colors hover:opacity-90">
+          <CheckCircle2 size={14} strokeWidth={1.5} /> Sign Off Handover
+        </button>
+      )}
+    </div>
+  )
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
+export default function InitiativeDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const [initiative, setInitiative] = useState<Initiative | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<TabKey>('overview')
+
+  async function load() {
+    if (!id) return
+    try {
+      const data = await initiativesService.get(id)
+      setInitiative(data)
+    } catch {
+      // keep null
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { void load() }, [id])
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <Loader2 size={20} strokeWidth={1.5} className="animate-spin text-text-muted" />
+      </div>
+    )
+  }
+
+  if (!initiative) {
+    return (
+      <div className="py-32 text-center">
+        <p className="text-text-secondary font-medium text-[15px]">Initiative not found</p>
+        <button onClick={() => navigate('/initiatives')} className="mt-4 text-accent text-sm hover:underline">Back to registry</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-0">
+      {/* Back */}
+      <button
+        onClick={() => navigate('/initiatives')}
+        className="flex items-center gap-1.5 text-text-muted text-sm hover:text-text-secondary transition-colors mb-5"
+      >
+        <ArrowLeft size={14} strokeWidth={1.5} />
+        Strategic Initiatives
+      </button>
+
+      {/* Header block */}
+      <div className="bg-bg-surface border border-border rounded-md p-6 mb-6">
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <h1 className="font-syne font-bold text-text-primary text-2xl leading-tight">{initiative.title}</h1>
+          <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium uppercase tracking-wider flex-shrink-0 ${STATUS_STYLE[initiative.status]}`}>
+            {STATUS_LABEL[initiative.status]}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-6 flex-wrap">
+          <span className="flex items-center gap-1.5">
+            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${RAG_DOT[initiative.rag_status]}`} />
+            <span className="text-sm text-text-secondary">{RAG_LABEL[initiative.rag_status]}</span>
+          </span>
+          <span className="text-text-muted text-sm">{initiative.department_owner}</span>
+          <span className="text-text-muted text-sm">Sponsor: {initiative.sponsor}</span>
+        </div>
+
+        {/* Progress bar */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between mb-1.5">
+            <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted">Progress</p>
+            <p className="text-xs font-mono text-text-muted">{initiative.percent_complete}%</p>
+          </div>
+          <div className="w-full bg-bg-subtle rounded-full h-1.5 overflow-hidden">
+            <div
+              className="h-full bg-accent rounded-full transition-all duration-300"
+              style={{ width: `${initiative.percent_complete}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Tab strip */}
+      <div className="border-b border-border mb-6 flex items-center gap-0">
+        {TABS.map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={[
+              'px-4 py-3 text-sm font-medium border-b-2 transition-colors',
+              activeTab === tab.key
+                ? 'border-accent text-text-primary'
+                : 'border-transparent text-text-muted hover:text-text-secondary',
+            ].join(' ')}
+          >
+            {tab.label}
+            {tab.key === 'milestones' && initiative.milestones.length > 0 && (
+              <span className="ml-1.5 text-xs text-text-muted">({initiative.milestones.length})</span>
+            )}
+            {tab.key === 'risks' && initiative.risks.length > 0 && (
+              <span className="ml-1.5 text-xs text-text-muted">({initiative.risks.length})</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab content */}
+      <div>
+        {activeTab === 'overview'   && <OverviewTab initiative={initiative} />}
+        {activeTab === 'milestones' && <MilestonesTab initiative={initiative} onRefresh={load} />}
+        {activeTab === 'risks'      && <RisksTab initiative={initiative} onRefresh={load} />}
+        {activeTab === 'pilots'     && <PilotsTab initiative={initiative} onRefresh={load} />}
+        {activeTab === 'updates'    && <UpdatesTab initiative={initiative} onRefresh={load} />}
+        {activeTab === 'handover'   && <HandoverTab initiative={initiative} onRefresh={load} />}
+      </div>
+    </div>
+  )
+}

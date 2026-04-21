@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   FileText,
@@ -6,6 +6,8 @@ import {
   Users,
   Calendar,
   Building2,
+  LogOut,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,6 +26,12 @@ const navGroups: NavGroup[] = [
   {
     label: "Overview",
     items: [{ label: "Dashboard", to: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Initiatives",
+    items: [
+      { label: "Strategic Initiatives", to: "/initiatives", icon: TrendingUp },
+    ],
   },
   {
     label: "Reports",
@@ -52,7 +60,7 @@ function NavItemRow({ item }: { item: NavItem }) {
           "flex items-center gap-3 px-4 py-[10px] rounded text-sm font-medium transition-colors duration-150",
           isActive
             ? "bg-accent-dim text-accent border-l-2 border-accent pl-[14px]"
-            : "text-text-secondary hover:bg-bg-subtle hover:text-text-primary border-l-2 border-transparent pl-[14px]",
+            : "text-text-secondary hover:bg-[rgba(255,255,255,0.05)] hover:text-white border-l-2 border-transparent pl-[14px]",
         ].join(" ")
       }
     >
@@ -63,6 +71,13 @@ function NavItemRow({ item }: { item: NavItem }) {
 }
 
 export default function Sidebar() {
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    localStorage.removeItem('access_token')
+    navigate('/login')
+  }
+
   return (
     <aside className="fixed inset-y-0 left-0 flex flex-col w-sidebar bg-sidebar border-r border-sidebar-border z-20">
       {/* Logo */}
@@ -96,20 +111,27 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* User info */}
+      {/* User info + logout */}
       <div className="border-t border-sidebar-border px-4 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-bg-subtle flex items-center justify-center flex-shrink-0">
-            <span className="text-text-secondary text-xs font-medium">GD</span>
+          <div className="w-8 h-8 rounded-full bg-[rgba(255,255,255,0.08)] flex items-center justify-center flex-shrink-0">
+            <span className="text-white text-xs font-medium">GD</span>
           </div>
-          <div className="min-w-0">
-            <p className="text-text-primary text-[13px] font-medium leading-tight truncate">
+          <div className="min-w-0 flex-1">
+            <p className="text-white text-[13px] font-medium leading-tight truncate">
               Group Director
             </p>
             <p className="text-text-muted text-[11px] leading-tight mt-0.5 font-mono truncate">
               gd@nrs.gov.ng
             </p>
           </div>
+          <button
+            onClick={handleLogout}
+            aria-label="Sign out"
+            className="flex-shrink-0 w-7 h-7 rounded flex items-center justify-center text-text-muted hover:text-accent hover:bg-accent-dim transition-colors duration-150"
+          >
+            <LogOut size={14} strokeWidth={1.5} />
+          </button>
         </div>
       </div>
     </aside>

@@ -38,23 +38,27 @@ export class AuthService {
   }
 
   async acceptInvite(dto: AcceptInviteDto): Promise<{ access_token: string }> {
-    const hashedToken = await argon2.hash(dto.token);
-
-    const user = await this.prisma.user.findFirst({
-      where: { status: UserStatus.INVITED },
+    const candidates = await this.prisma.user.findMany({
+      where: { status: UserStatus.INVITED, invite_token: { not: null } },
     });
 
-    if (!user || !user.invite_token || !user.invite_expires_at) {
+    let matchedUser: (typeof candidates)[number] | null = null;
+    for (const candidate of candidates) {
+      if (!candidate.invite_token) continue;
+      const matches = await argon2.verify(candidate.invite_token, dto.token);
+      if (matches) { matchedUser = candidate; break; }
+    }
+
+    if (!matchedUser || !matchedUser.invite_expires_at) {
       throw new NotFoundException('Invalid or expired invite token');
     }
 
-    const tokenValid = await argon2.verify(user.invite_token, dto.token);
-    if (!tokenValid) throw new BadRequestException('Invalid invite token');
-    if (user.invite_expires_at < new Date()) throw new BadRequestException('Invite token expired');
+    const expiresAt = matchedUser.invite_expires_at;
+    if (expiresAt < new Date()) throw new BadRequestException('Invite token expired');
 
     const password_hash = await argon2.hash(dto.password);
     const updated = await this.prisma.user.update({
-      where: { id: user.id },
+      where: { id: matchedUser.id },
       data: {
         password_hash,
         status: UserStatus.ACTIVE,
@@ -64,7 +68,7 @@ export class AuthService {
     });
 
     await this.prisma.invitation.update({
-      where: { user_id: user.id },
+      where: { user_id: matchedUser.id },
       data: { accepted_at: new Date() },
     });
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { UserPlus, X, Loader2 } from 'lucide-react'
 
 interface User {
@@ -42,7 +43,7 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
     setTimeout(() => { setLoading(false); onClose() }, 1500)
   }
 
-  return (
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -135,7 +136,8 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
           </div>
         </form>
       </aside>
-    </>
+    </>,
+    document.body,
   )
 }
 
