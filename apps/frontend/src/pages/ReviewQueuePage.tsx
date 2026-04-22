@@ -20,7 +20,7 @@ export default function ReviewQueuePage() {
         <table className="w-full">
           <thead>
             <tr className="bg-bg-subtle">
-              {['Unit / Department', 'Submitted', 'Awaiting', 'Actions'].map((h) => (
+              {['Division / Department', 'Submitted', 'Awaiting', 'Actions'].map((h) => (
                 <th key={h} className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest text-text-muted">{h}</th>
               ))}
             </tr>

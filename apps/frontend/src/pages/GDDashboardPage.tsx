@@ -69,7 +69,7 @@ function DeptRow({ name, rag, submitted, total, lastActivity }: DeptRowProps) {
 }
 
 const DEPT_DATA: DeptRowProps[] = [
-  { name: 'Strategic Initiatives',    rag: 'GREEN', submitted: 1, total: 1, lastActivity: '2026-04-18 09:41' },
+  { name: 'D/H Strategic Initiatives', rag: 'GREEN', submitted: 1, total: 1, lastActivity: '2026-04-18 09:41' },
   { name: 'Change Management',        rag: 'AMBER', submitted: 1, total: 2, lastActivity: '2026-04-17 14:22' },
   { name: 'Planning & Strategy',      rag: 'GREEN', submitted: 2, total: 2, lastActivity: '2026-04-19 11:05' },
   { name: 'Monitoring & Evaluation',  rag: 'RED',   submitted: 1, total: 3, lastActivity: '2026-04-16 08:30' },
@@ -78,7 +78,7 @@ const DEPT_DATA: DeptRowProps[] = [
 
 const ACTIVITY = [
   { actor: 'O. Adeyemi',  action: 'submitted report',   dept: 'Planning & Strategy',     time: '2026-04-19 11:05' },
-  { actor: 'E. Nwosu',    action: 'submitted report',   dept: 'Strategic Initiatives',   time: '2026-04-18 09:41' },
+  { actor: 'E. Nwosu',    action: 'submitted report',   dept: 'D/H Strategic Initiatives', time: '2026-04-18 09:41' },
   { actor: 'K. Ibrahim',  action: 'returned report',    dept: 'Change Management',       time: '2026-04-17 15:10' },
   { actor: 'A. Okafor',   action: 'submitted report',   dept: 'Change Management',       time: '2026-04-17 14:22' },
   { actor: 'C. Eze',      action: 'approved report',    dept: 'Planning & Strategy',     time: '2026-04-17 10:00' },

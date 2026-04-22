@@ -65,7 +65,7 @@ function OverviewStep() {
       </div>
       <div>
         <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">
-          Unit / Department
+          Division / Department
         </label>
         <input
           readOnly

@@ -34,6 +34,13 @@ const roleStyle: Record<string, string> = {
   UNIT_HEAD: 'text-text-secondary',
 }
 
+const roleLabel: Record<string, string> = {
+  GD:        'Group Director',
+  ADMIN:     'Admin',
+  DEPT_HEAD: 'Dept Head',
+  UNIT_HEAD: 'Division Head',
+}
+
 function InviteDrawer({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false)
 
@@ -90,7 +97,7 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
               <option value="">Select a role…</option>
               <option value="GD">Group Director</option>
               <option value="DEPT_HEAD">Department Head</option>
-              <option value="UNIT_HEAD">Unit Head</option>
+              <option value="UNIT_HEAD">Division Head</option>
               <option value="ADMIN">Admin</option>
             </select>
           </div>
@@ -99,7 +106,7 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
             <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Department</label>
             <select className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none appearance-none">
               <option value="">Select department…</option>
-              <option>Strategic Initiatives</option>
+              <option>D/H Strategic Initiatives</option>
               <option>Change Management</option>
               <option>Planning & Strategy</option>
               <option>Monitoring & Evaluation</option>
@@ -108,9 +115,12 @@ function InviteDrawer({ onClose }: { onClose: () => void }) {
           </div>
 
           <div>
-            <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Unit (if applicable)</label>
+            <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Division (if applicable)</label>
             <select className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none appearance-none">
-              <option value="">Select unit…</option>
+              <option value="">Select division…</option>
+              <option>Innovation & Solution Design</option>
+              <option>Transformation Delivery Unit</option>
+              <option>Strategic Platforms & Governance</option>
               <option>Enterprise Adoption</option>
               <option>Communications, Culture & Behaviour Reinforcement</option>
               <option>Corporate Strategy & Enterprise Coordination</option>
@@ -166,7 +176,7 @@ export default function AdminUsersPage() {
         <table className="w-full">
           <thead>
             <tr className="bg-bg-subtle">
-              {['Name', 'Role', 'Department / Unit', 'Status', 'Last Login', 'Actions'].map((h) => (
+              {['Name', 'Role', 'Department / Division', 'Status', 'Last Login', 'Actions'].map((h) => (
                 <th key={h} className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest text-text-muted">{h}</th>
               ))}
             </tr>
@@ -180,7 +190,7 @@ export default function AdminUsersPage() {
                 </td>
                 <td className="px-4 py-3">
                   <span className={`text-sm font-medium ${roleStyle[user.role] ?? 'text-text-secondary'}`}>
-                    {user.role.replace('_', ' ')}
+                    {roleLabel[user.role] ?? user.role}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-text-secondary text-sm">{user.scope}</td>

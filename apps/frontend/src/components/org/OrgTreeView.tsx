@@ -116,7 +116,7 @@ function UnitNode({ data }: NodeProps) {
     }}>
       <Handle type="target" position={Position.Top} style={{ background: '#DDE0E8', width: 6, height: 6 }} />
       <div style={{ fontSize: 9, color: '#9CA3AF', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 3 }}>
-        Unit
+        Division
       </div>
       <div style={{ color: '#4B5563', fontWeight: 500, fontSize: 11.5, lineHeight: 1.35 }}>
         {data.label as string}

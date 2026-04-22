@@ -10,7 +10,14 @@ async function main(): Promise<void> {
   });
 
   const deptData = [
-    { name: 'Strategic Initiatives', units: [] },
+    {
+      name: 'D/H Strategic Initiatives',
+      units: [
+        'Innovation & Solution Design',
+        'Transformation Delivery Unit',
+        'Strategic Platforms & Governance',
+      ],
+    },
     {
       name: 'Change Management',
       units: ['Enterprise Adoption', 'Communications, Culture & Behaviour Reinforcement'],

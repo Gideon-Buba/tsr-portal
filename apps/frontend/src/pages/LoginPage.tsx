@@ -178,7 +178,7 @@ export default function LoginPage() {
             <div style={{ width: '100%', height: 0 }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(255,255,255,0.45)', fontSize: 12 }}>
               <Users2 size={14} strokeWidth={1.5} style={{ color: '#C41230', flexShrink: 0 }} />
-              5 departments · 8 units
+              5 departments · 8 divisions
             </div>
           </div>
         </div>

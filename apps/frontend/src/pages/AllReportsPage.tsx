@@ -5,7 +5,7 @@ const REPORTS = [
   { id: '3', unit: 'Corporate Strategy & Coordination', dept: 'Planning & Strategy',     period: 'Q1 2026', status: 'DEPT_REVIEWED',   updated: '2026-04-19 11:05' },
   { id: '4', unit: 'Event Management',                  dept: 'Planning & Strategy',     period: 'Q1 2026', status: 'SUBMITTED',       updated: '2026-04-17 14:22' },
   { id: '5', unit: 'Enterprise Adoption',               dept: 'Change Management',       period: 'Q1 2026', status: 'RETURNED',        updated: '2026-04-17 15:10' },
-  { id: '6', unit: 'Strategic Initiatives',             dept: 'Strategic Initiatives',   period: 'Q1 2026', status: 'GD_REVIEWED',     updated: '2026-04-18 09:41' },
+  { id: '6', unit: 'D/H Strategic Initiatives',         dept: 'D/H Strategic Initiatives', period: 'Q1 2026', status: 'GD_REVIEWED',   updated: '2026-04-18 09:41' },
 ]
 
 const statusStyle: Record<string, string> = {
@@ -30,7 +30,7 @@ export default function AllReportsPage() {
         <table className="w-full">
           <thead>
             <tr className="bg-bg-subtle">
-              {['Unit / Department', 'Period', 'Status', 'Last Updated', 'Actions'].map((h) => (
+              {['Division / Department', 'Period', 'Status', 'Last Updated', 'Actions'].map((h) => (
                 <th key={h} className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest text-text-muted">{h}</th>
               ))}
             </tr>

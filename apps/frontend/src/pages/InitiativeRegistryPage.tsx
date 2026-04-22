@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { Plus, X, Loader2, ChevronRight, AlertCircle } from 'lucide-react'
+import { Plus, X, Loader2, ChevronRight, AlertCircle, HelpCircle } from 'lucide-react'
 import { initiativesService } from '../services/initiatives.service'
 import type { Initiative, InitiativeStatus, RagStatus, CreateInitiativePayload } from '../types/initiatives'
 
@@ -47,7 +47,7 @@ function RagIndicator({ rag }: { rag: RagStatus }) {
 // ── Create drawer ─────────────────────────────────────────────────────────────
 
 const DEPARTMENTS = [
-  'Strategic Initiatives',
+  'D/H Strategic Initiatives',
   'Change Management',
   'Planning & Strategy',
   'Monitoring & Evaluation',
@@ -196,6 +196,7 @@ export default function InitiativeRegistryPage() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState<InitiativeStatus | 'ALL'>('ALL')
   const [search, setSearch] = useState('')
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
     initiativesService.list()
@@ -218,7 +219,7 @@ export default function InitiativeRegistryPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-syne font-bold text-text-primary text-2xl">Strategic Initiatives</h1>
+          <h1 className="font-syne font-bold text-text-primary text-2xl">D/H Strategic Initiatives</h1>
           <p className="text-text-secondary text-sm mt-1">
             {loading ? 'Loading…' : `${initiatives.length} initiative${initiatives.length !== 1 ? 's' : ''} tracked`}
           </p>
@@ -256,7 +257,84 @@ export default function InitiativeRegistryPage() {
             </button>
           ))}
         </div>
+        <button
+          onClick={() => setHelpOpen(true)}
+          aria-label="Terminology guide"
+          className="w-8 h-8 flex items-center justify-center rounded text-text-muted hover:text-text-secondary hover:bg-bg-subtle transition-colors ml-auto"
+        >
+          <HelpCircle size={16} strokeWidth={1.5} />
+        </button>
       </div>
+
+      {helpOpen && createPortal(
+        <>
+          <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setHelpOpen(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="bg-bg-surface border border-border rounded-lg shadow-xl w-full max-w-lg animate-fade-in">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+                <h2 className="font-syne font-semibold text-text-primary text-base">Terminology Guide</h2>
+                <button onClick={() => setHelpOpen(false)} aria-label="Close" className="w-8 h-8 rounded flex items-center justify-center text-text-secondary hover:bg-bg-subtle transition-colors">
+                  <X size={15} strokeWidth={1.5} />
+                </button>
+              </div>
+              <div className="px-6 py-5 space-y-5 overflow-y-auto max-h-[70vh]">
+                <section>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-text-muted mb-2">Initiative Status</h3>
+                  <dl className="space-y-2">
+                    {([
+                      ['Pipeline',      'Registered and approved for tracking but not yet started.'],
+                      ['Active',        'Currently in execution — work is ongoing.'],
+                      ['On Hold',       'Temporarily paused, typically pending a decision or resource.'],
+                      ['Completed',     'All deliverables have been met and the initiative is closed.'],
+                      ['Discontinued',  'Cancelled before completion — no further action expected.'],
+                    ] as [string, string][]).map(([term, def]) => (
+                      <div key={term} className="flex gap-3">
+                        <dt className="w-28 flex-shrink-0 text-sm font-medium text-text-primary">{term}</dt>
+                        <dd className="text-sm text-text-secondary">{def}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+                <section>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-text-muted mb-2">RAG Status</h3>
+                  <dl className="space-y-2">
+                    {([
+                      ['On Track',  'bg-success',      'Progressing to plan — no material issues.'],
+                      ['At Risk',   'bg-warning',      'Issues identified that need attention; may impact delivery.'],
+                      ['Delayed',   'bg-danger',       'Behind schedule or blocked — intervention required.'],
+                      ['Completed', 'bg-text-muted',   'Initiative fully delivered and closed.'],
+                    ] as [string, string, string][]).map(([term, dot, def]) => (
+                      <div key={term} className="flex items-start gap-3">
+                        <dt className="w-28 flex-shrink-0 flex items-center gap-1.5 text-sm font-medium text-text-primary">
+                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${dot}`} />
+                          {term}
+                        </dt>
+                        <dd className="text-sm text-text-secondary">{def}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+                <section>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-widest text-text-muted mb-2">Other Fields</h3>
+                  <dl className="space-y-2">
+                    {([
+                      ['Progress %',        'Estimated completion percentage as assessed by the initiative owner.'],
+                      ['Sponsor',           'Executive champion accountable for the initiative\'s success and strategic alignment.'],
+                      ['Department Owner',  'The T&S department responsible for day-to-day delivery of the initiative.'],
+                    ] as [string, string][]).map(([term, def]) => (
+                      <div key={term} className="flex gap-3">
+                        <dt className="w-28 flex-shrink-0 text-sm font-medium text-text-primary">{term}</dt>
+                        <dd className="text-sm text-text-secondary">{def}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </div>
+            </div>
+          </div>
+        </>,
+        document.body,
+      )}
 
       {/* Table */}
       <div className="bg-bg-surface border border-border rounded-md overflow-hidden">
@@ -336,7 +414,7 @@ const MOCK_INITIATIVES: Initiative[] = [
     title: 'Enterprise Tax Digitalisation Programme',
     description: 'End-to-end digitisation of tax filing and payment systems across all 36 states.',
     sponsor: 'Director General, NRS',
-    department_owner: 'Strategic Initiatives',
+    department_owner: 'D/H Strategic Initiatives',
     status: 'ACTIVE',
     rag_status: 'ON_TRACK',
     percent_complete: 62,

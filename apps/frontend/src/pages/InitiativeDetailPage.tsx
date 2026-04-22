@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Loader2, Plus, CheckCircle2, AlertTriangle, Circle, XCircle } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { ArrowLeft, Loader2, Plus, CheckCircle2, AlertTriangle, Circle, XCircle, HelpCircle, X, ChevronDown } from 'lucide-react'
 import { initiativesService } from '../services/initiatives.service'
 import type {
   Initiative,
@@ -49,6 +50,189 @@ const PILOT_STATUS_STYLE: Record<PilotStatus, string> = {
   EVALUATING:   'bg-[rgba(217,119,6,0.08)] text-warning',
   SCALED:       'bg-[rgba(5,150,105,0.08)] text-success',
   DISCONTINUED: 'bg-[rgba(220,38,38,0.08)] text-danger',
+}
+
+// ── Tab help content ─────────────────────────────────────────────────────────
+
+type HelpEntry = { term: string; dot?: string; def: string }
+type HelpSection = { heading: string; entries: HelpEntry[] }
+
+const TAB_HELP: Record<string, { title: string; sections: HelpSection[] }> = {
+  overview: {
+    title: 'Overview',
+    sections: [
+      {
+        heading: 'Key Fields',
+        entries: [
+          { term: 'Sponsor',       def: 'Executive champion accountable for the initiative\'s success and strategic alignment.' },
+          { term: 'Department',    def: 'The T&S department responsible for day-to-day delivery.' },
+          { term: 'Assigned To',   def: 'The individual directly managing and driving the initiative.' },
+          { term: 'Progress %',    def: 'Estimated completion percentage as assessed by the initiative owner.' },
+        ],
+      },
+      {
+        heading: 'RAG Status',
+        entries: [
+          { term: 'On Track',  dot: 'bg-success',    def: 'Progressing to plan — no material issues.' },
+          { term: 'At Risk',   dot: 'bg-warning',    def: 'Issues identified that need attention; may impact delivery.' },
+          { term: 'Delayed',   dot: 'bg-danger',     def: 'Behind schedule or blocked — intervention required.' },
+          { term: 'Completed', dot: 'bg-text-muted', def: 'Fully delivered and closed.' },
+        ],
+      },
+    ],
+  },
+  milestones: {
+    title: 'Milestones',
+    sections: [
+      {
+        heading: 'What are Milestones?',
+        entries: [
+          { term: 'Milestone', def: 'A discrete, time-bound deliverable or checkpoint that marks meaningful progress toward the initiative\'s goal.' },
+        ],
+      },
+      {
+        heading: 'Milestone Status',
+        entries: [
+          { term: 'Pending',   def: 'Not yet started or still in progress — the default state when created.' },
+          { term: 'Completed', def: 'The deliverable has been met and verified.' },
+          { term: 'Missed',    def: 'The due date passed without the deliverable being met.' },
+        ],
+      },
+    ],
+  },
+  risks: {
+    title: 'Risks',
+    sections: [
+      {
+        heading: 'What is a Risk?',
+        entries: [
+          { term: 'Risk', def: 'Any threat or uncertainty that could prevent the initiative from being delivered on time, within scope, or to the required quality.' },
+        ],
+      },
+      {
+        heading: 'Severity',
+        entries: [
+          { term: 'Low',      def: 'Minor impact — manageable within normal operations.' },
+          { term: 'Medium',   def: 'Moderate impact — requires monitoring and a mitigation plan.' },
+          { term: 'High',     def: 'Significant impact — escalation and active mitigation needed.' },
+          { term: 'Critical', def: 'Existential threat to delivery — immediate action and executive attention required.' },
+        ],
+      },
+      {
+        heading: 'Risk Status',
+        entries: [
+          { term: 'Open',      def: 'Active risk — mitigation not yet in place or insufficient.' },
+          { term: 'Mitigated', def: 'Controls have been applied and the risk is under management.' },
+          { term: 'Escalated', def: 'Risk has been elevated to a higher authority for resolution.' },
+        ],
+      },
+    ],
+  },
+  pilots: {
+    title: 'Pilots',
+    sections: [
+      {
+        heading: 'What is a Pilot?',
+        entries: [
+          { term: 'Pilot', def: 'A controlled, small-scale test run of the initiative in a limited environment before full national rollout — used to validate assumptions and surface implementation issues early.' },
+        ],
+      },
+      {
+        heading: 'Pilot Status',
+        entries: [
+          { term: 'Planned',      def: 'Approved and scheduled but not yet started.' },
+          { term: 'In Progress',  def: 'Currently running — data is being collected.' },
+          { term: 'Evaluating',   def: 'Pilot is complete; results are being analysed before a go/no-go decision.' },
+          { term: 'Scaled',       def: 'Pilot was successful and has been approved for full rollout.' },
+          { term: 'Discontinued', def: 'Pilot was stopped before completion or not taken forward.' },
+        ],
+      },
+    ],
+  },
+  updates: {
+    title: 'Updates',
+    sections: [
+      {
+        heading: 'What are Updates?',
+        entries: [
+          { term: 'Update', def: 'A narrative progress note posted by the initiative owner or reviewer — a running log of key developments, blockers, and decisions. Updates are timestamped and cannot be edited after posting.' },
+        ],
+      },
+      {
+        heading: 'When to post',
+        entries: [
+          { term: 'Regular cadence', def: 'Post at least once per reporting period to maintain an accurate audit trail.' },
+          { term: 'Event-driven',    def: 'Also post when a significant event occurs — milestone hit, risk escalated, scope change approved.' },
+        ],
+      },
+    ],
+  },
+  handover: {
+    title: 'Handover',
+    sections: [
+      {
+        heading: 'What is a Handover?',
+        entries: [
+          { term: 'Handover', def: 'The formal transfer of an initiative from D/H Strategic Initiatives to the receiving operational department. Marks the transition from project delivery to business-as-usual operations.' },
+        ],
+      },
+      {
+        heading: 'Handover Status',
+        entries: [
+          { term: 'Pending',   def: 'Handover record created but not yet signed off by an authorised reviewer.' },
+          { term: 'Completed', def: 'Handover signed off — the receiving department has formally accepted ownership.' },
+        ],
+      },
+      {
+        heading: 'Fields',
+        entries: [
+          { term: 'Receiving Dept', def: 'The T&S department (or external entity) that will own ongoing operations after handover.' },
+          { term: 'Handover Date',  def: 'The agreed date on which ownership is formally transferred.' },
+          { term: 'Sign Off',       def: 'Acknowledgement by a GD or authorised reviewer that the handover is complete and accepted.' },
+        ],
+      },
+    ],
+  },
+}
+
+function TabHelpModal({ tabKey, onClose }: { tabKey: string; onClose: () => void }) {
+  const help = TAB_HELP[tabKey]
+  if (!help) return null
+
+  return createPortal(
+    <>
+      <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose} />
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="bg-bg-surface border border-border rounded-lg shadow-xl w-full max-w-lg animate-fade-in">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <h2 className="font-syne font-semibold text-text-primary text-base">{help.title} — Terminology</h2>
+            <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded flex items-center justify-center text-text-secondary hover:bg-bg-subtle transition-colors">
+              <X size={15} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="px-6 py-5 space-y-5 overflow-y-auto max-h-[70vh]">
+            {help.sections.map(section => (
+              <section key={section.heading}>
+                <h3 className="text-[11px] font-semibold uppercase tracking-widest text-text-muted mb-2">{section.heading}</h3>
+                <dl className="space-y-2">
+                  {section.entries.map(({ term, dot, def }) => (
+                    <div key={term} className="flex gap-3">
+                      <dt className="w-28 flex-shrink-0 flex items-center gap-1.5 text-sm font-medium text-text-primary">
+                        {dot && <span className={`w-2 h-2 rounded-full flex-shrink-0 ${dot}`} />}
+                        {term}
+                      </dt>
+                      <dd className="text-sm text-text-secondary">{def}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>,
+    document.body,
+  )
 }
 
 // ── Tab definitions ───────────────────────────────────────────────────────────
@@ -116,6 +300,7 @@ function MilestonesTab({ initiative, onRefresh }: { initiative: Initiative; onRe
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ title: '', due_date: '', notes: '' })
   const [loading, setLoading] = useState(false)
+  const [optimistic, setOptimistic] = useState<Record<string, MilestoneStatus>>({})
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
@@ -132,8 +317,13 @@ function MilestonesTab({ initiative, onRefresh }: { initiative: Initiative; onRe
 
   async function toggleStatus(milestoneId: string, current: MilestoneStatus) {
     const next: MilestoneStatus = current === 'COMPLETED' ? 'PENDING' : 'COMPLETED'
-    await initiativesService.updateMilestone(milestoneId, { status: next })
-    onRefresh()
+    setOptimistic(prev => ({ ...prev, [milestoneId]: next }))
+    try {
+      await initiativesService.updateMilestone(milestoneId, { status: next })
+      onRefresh()
+    } catch {
+      setOptimistic(prev => ({ ...prev, [milestoneId]: current }))
+    }
   }
 
   return (
@@ -184,20 +374,23 @@ function MilestonesTab({ initiative, onRefresh }: { initiative: Initiative; onRe
         </div>
       ) : (
         <div className="bg-bg-surface border border-border rounded-md overflow-hidden">
-          {initiative.milestones.map((m, idx) => (
-            <div key={m.id} className={`flex items-center gap-4 px-4 py-3 ${idx < initiative.milestones.length - 1 ? 'border-b border-border' : ''}`}>
-              <button onClick={() => void toggleStatus(m.id, m.status)} className="flex-shrink-0 hover:opacity-70 transition-opacity">
-                {MILESTONE_ICON[m.status]}
-              </button>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm font-medium ${m.status === 'COMPLETED' ? 'line-through text-text-muted' : 'text-text-primary'}`}>{m.title}</p>
-                {m.notes && <p className="text-xs text-text-muted mt-0.5">{m.notes}</p>}
+          {initiative.milestones.map((m, idx) => {
+            const status = optimistic[m.id] ?? m.status
+            return (
+              <div key={m.id} className={`flex items-center gap-4 px-4 py-3 ${idx < initiative.milestones.length - 1 ? 'border-b border-border' : ''}`}>
+                <button onClick={() => void toggleStatus(m.id, m.status)} className="flex-shrink-0 hover:opacity-70 transition-opacity">
+                  {MILESTONE_ICON[status]}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-sm font-medium transition-colors ${status === 'COMPLETED' ? 'line-through text-text-muted' : 'text-text-primary'}`}>{m.title}</p>
+                  {m.notes && <p className="text-xs text-text-muted mt-0.5">{m.notes}</p>}
+                </div>
+                <span className="text-xs font-mono text-text-muted flex-shrink-0">
+                  {new Date(m.due_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                </span>
               </div>
-              <span className="text-xs font-mono text-text-muted flex-shrink-0">
-                {new Date(m.due_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-              </span>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
@@ -298,9 +491,18 @@ function RisksTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh
                     <span className={`text-xs font-medium ${SEVERITY_STYLE[r.severity]}`}>{r.severity}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider ${RISK_STATUS_STYLE[r.status]}`}>
-                      {r.status}
-                    </span>
+                    <select
+                      value={r.status}
+                      onChange={async e => {
+                        await initiativesService.updateRisk(r.id, { status: e.target.value as RiskStatus })
+                        onRefresh()
+                      }}
+                      className={`text-[11px] font-medium uppercase tracking-wider px-2.5 py-0.5 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent ${RISK_STATUS_STYLE[r.status]}`}
+                    >
+                      <option value="OPEN">Open</option>
+                      <option value="MITIGATED">Mitigated</option>
+                      <option value="ESCALATED">Escalated</option>
+                    </select>
                   </td>
                   <td className="px-4 py-3 text-text-secondary text-sm">{r.mitigation ?? '—'}</td>
                   <td className="px-4 py-3 text-text-muted text-sm">{r.raised_by.full_name}</td>
@@ -316,20 +518,27 @@ function RisksTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh
 
 function PilotsTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
   const [adding, setAdding] = useState(false)
-  const [form, setForm] = useState({ title: '', objective: '', start_date: '', end_date: '' })
+  const [form, setForm] = useState({ title: '', objective: '', start_date: '', end_date: '', status: 'PLANNED' as PilotStatus })
   const [loading, setLoading] = useState(false)
+  const [expandedPilot, setExpandedPilot] = useState<string | null>(null)
+  const [outcomeText, setOutcomeText] = useState<Record<string, string>>({})
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     try {
       await initiativesService.addPilot(initiative.id, form)
-      setForm({ title: '', objective: '', start_date: '', end_date: '' })
+      setForm({ title: '', objective: '', start_date: '', end_date: '', status: 'PLANNED' })
       setAdding(false)
       onRefresh()
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handlePilotUpdate(pilotId: string, patch: { status?: PilotStatus; outcome_summary?: string }) {
+    await initiativesService.updatePilot(pilotId, patch)
+    onRefresh()
   }
 
   return (
@@ -352,7 +561,7 @@ function PilotsTab({ initiative, onRefresh }: { initiative: Initiative; onRefres
               <input required value={form.objective} onChange={e => setForm(p => ({ ...p, objective: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Start Date</label>
               <input type="date" value={form.start_date} onChange={e => setForm(p => ({ ...p, start_date: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
@@ -360,6 +569,16 @@ function PilotsTab({ initiative, onRefresh }: { initiative: Initiative; onRefres
             <div>
               <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">End Date</label>
               <input type="date" value={form.end_date} onChange={e => setForm(p => ({ ...p, end_date: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">Status</label>
+              <select value={form.status} onChange={e => setForm(p => ({ ...p, status: e.target.value as PilotStatus }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-sm focus:border-accent focus:outline-none appearance-none">
+                <option value="PLANNED">Planned</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="EVALUATING">Evaluating</option>
+                <option value="SCALED">Scaled</option>
+                <option value="DISCONTINUED">Discontinued</option>
+              </select>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -379,18 +598,62 @@ function PilotsTab({ initiative, onRefresh }: { initiative: Initiative; onRefres
       ) : (
         <div className="grid grid-cols-2 gap-4">
           {initiative.pilots.map(p => (
-            <div key={p.id} className="bg-bg-surface border border-border rounded-md p-4">
-              <div className="flex items-start justify-between gap-2 mb-2">
+            <div key={p.id} className="bg-bg-surface border border-border rounded-md p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
                 <p className="text-text-primary text-sm font-medium">{p.title}</p>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide flex-shrink-0 ${PILOT_STATUS_STYLE[p.status]}`}>
-                  {p.status.replace('_', ' ')}
-                </span>
+                <select
+                  value={p.status}
+                  onChange={e => void handlePilotUpdate(p.id, { status: e.target.value as PilotStatus })}
+                  className={`text-[10px] font-medium uppercase tracking-wide px-2 py-0.5 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent flex-shrink-0 ${PILOT_STATUS_STYLE[p.status]}`}
+                >
+                  <option value="PLANNED">Planned</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="EVALUATING">Evaluating</option>
+                  <option value="SCALED">Scaled</option>
+                  <option value="DISCONTINUED">Discontinued</option>
+                </select>
               </div>
               <p className="text-text-muted text-xs leading-relaxed">{p.objective}</p>
               {(p.start_date || p.end_date) && (
-                <p className="text-text-muted text-xs font-mono mt-2">
+                <p className="text-text-muted text-xs font-mono">
                   {p.start_date ? new Date(p.start_date).toLocaleDateString('en-GB') : '?'} → {p.end_date ? new Date(p.end_date).toLocaleDateString('en-GB') : 'Ongoing'}
                 </p>
+              )}
+              {p.outcome_summary && expandedPilot !== p.id && (
+                <p className="text-text-secondary text-xs leading-relaxed border-t border-border pt-2">{p.outcome_summary}</p>
+              )}
+              {expandedPilot === p.id ? (
+                <div className="border-t border-border pt-2 space-y-2">
+                  <textarea
+                    rows={3}
+                    value={outcomeText[p.id] ?? p.outcome_summary ?? ''}
+                    onChange={e => setOutcomeText(prev => ({ ...prev, [p.id]: e.target.value }))}
+                    placeholder="Summarise the pilot outcome…"
+                    className="w-full bg-bg-elevated border border-border rounded px-3 py-2 text-text-primary text-xs focus:border-accent focus:outline-none resize-none"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      onClick={async () => {
+                        await handlePilotUpdate(p.id, { outcome_summary: outcomeText[p.id] ?? '' })
+                        setExpandedPilot(null)
+                      }}
+                      className="bg-accent hover:bg-accent-hover text-text-inverse text-xs font-medium px-3 py-1 rounded transition-colors"
+                    >
+                      Save
+                    </button>
+                    <button onClick={() => setExpandedPilot(null)} className="text-text-muted text-xs hover:text-text-secondary">Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => {
+                    setOutcomeText(prev => ({ ...prev, [p.id]: p.outcome_summary ?? '' }))
+                    setExpandedPilot(p.id)
+                  }}
+                  className="text-[11px] text-accent hover:text-accent-hover font-medium transition-colors"
+                >
+                  {p.outcome_summary ? 'Edit outcome' : '+ Add outcome'}
+                </button>
               )}
             </div>
           ))}
@@ -461,9 +724,18 @@ function UpdatesTab({ initiative, onRefresh }: { initiative: Initiative; onRefre
   )
 }
 
+const TS_DEPARTMENTS = [
+  'D/H Strategic Initiatives',
+  'Change Management',
+  'Planning & Strategy',
+  'Monitoring & Evaluation',
+  'Single Window Operations',
+]
+
 function HandoverTab({ initiative, onRefresh }: { initiative: Initiative; onRefresh: () => void }) {
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ receiving_department: '', handover_date: '', notes: '' })
+  const [isOther, setIsOther] = useState(false)
   const [loading, setLoading] = useState(false)
 
   async function handleCreate(e: React.FormEvent) {
@@ -506,7 +778,34 @@ function HandoverTab({ initiative, onRefresh }: { initiative: Initiative; onRefr
         <p className="font-syne font-semibold text-text-primary">Handover Details</p>
         <div>
           <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Receiving Department</label>
-          <input required value={form.receiving_department} onChange={e => setForm(p => ({ ...p, receiving_department: e.target.value }))} className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none" />
+          <select
+            required={!isOther}
+            value={isOther ? 'OTHER' : form.receiving_department}
+            onChange={e => {
+              if (e.target.value === 'OTHER') {
+                setIsOther(true)
+                setForm(p => ({ ...p, receiving_department: '' }))
+              } else {
+                setIsOther(false)
+                setForm(p => ({ ...p, receiving_department: e.target.value }))
+              }
+            }}
+            className="w-full bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none appearance-none"
+          >
+            <option value="">Select department…</option>
+            {TS_DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+            <option value="OTHER">Other (outside T&S)…</option>
+          </select>
+          {isOther && (
+            <input
+              required
+              autoFocus
+              value={form.receiving_department}
+              onChange={e => setForm(p => ({ ...p, receiving_department: e.target.value }))}
+              placeholder="e.g. IT Directorate, FIRS, Lagos IRS…"
+              className="w-full mt-2 bg-bg-elevated border border-border rounded px-3 py-2.5 text-text-primary text-sm focus:border-accent focus:outline-none"
+            />
+          )}
         </div>
         <div>
           <label className="block text-text-secondary text-xs font-medium uppercase tracking-wider mb-1.5">Handover Date</label>
@@ -565,6 +864,10 @@ export default function InitiativeDetailPage() {
   const [initiative, setInitiative] = useState<Initiative | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<TabKey>('overview')
+  const [helpTab, setHelpTab] = useState<string | null>(null)
+  const [optStatus, setOptStatus] = useState<InitiativeStatus | null>(null)
+  const [optRag, setOptRag] = useState<RagStatus | null>(null)
+  const [optProgress, setOptProgress] = useState<number | null>(null)
 
   async function load() {
     if (!id) return
@@ -605,39 +908,119 @@ export default function InitiativeDetailPage() {
         className="flex items-center gap-1.5 text-text-muted text-sm hover:text-text-secondary transition-colors mb-5"
       >
         <ArrowLeft size={14} strokeWidth={1.5} />
-        Strategic Initiatives
+        D/H Strategic Initiatives
       </button>
 
       {/* Header block */}
       <div className="bg-bg-surface border border-border rounded-md p-6 mb-6">
         <div className="flex items-start justify-between gap-4 mb-4">
           <h1 className="font-syne font-bold text-text-primary text-2xl leading-tight">{initiative.title}</h1>
-          <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium uppercase tracking-wider flex-shrink-0 ${STATUS_STYLE[initiative.status]}`}>
-            {STATUS_LABEL[initiative.status]}
-          </span>
+          {/* Status selector */}
+          <select
+            value={optStatus ?? initiative.status}
+            onChange={async e => {
+              const next = e.target.value as InitiativeStatus
+              const prev = initiative.status
+              setOptStatus(next)
+              try {
+                await initiativesService.update(initiative.id, { status: next })
+                void load()
+              } catch {
+                setOptStatus(prev)
+              }
+            }}
+            className={`text-[11px] font-medium uppercase tracking-wider px-3 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent flex-shrink-0 ${STATUS_STYLE[optStatus ?? initiative.status]}`}
+          >
+            {(Object.keys(STATUS_LABEL) as InitiativeStatus[]).map(s => (
+              <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+            ))}
+          </select>
         </div>
 
-        <div className="flex items-center gap-6 flex-wrap">
-          <span className="flex items-center gap-1.5">
-            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${RAG_DOT[initiative.rag_status]}`} />
-            <span className="text-sm text-text-secondary">{RAG_LABEL[initiative.rag_status]}</span>
-          </span>
-          <span className="text-text-muted text-sm">{initiative.department_owner}</span>
-          <span className="text-text-muted text-sm">Sponsor: {initiative.sponsor}</span>
+        <div className="flex items-center gap-2 flex-wrap text-text-muted text-sm mt-1">
+          <span>{initiative.department_owner}</span>
+          <span>·</span>
+          <span>Sponsor: {initiative.sponsor}</span>
+        </div>
+
+        {/* Editable controls row */}
+        <div className="mt-5 flex items-end gap-4 flex-wrap">
+
+          {/* RAG */}
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted">RAG Status</p>
+            <div className="relative">
+              <span className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full pointer-events-none ${RAG_DOT[optRag ?? initiative.rag_status]}`} />
+              <select
+                value={optRag ?? initiative.rag_status}
+                onChange={async e => {
+                  const next = e.target.value as RagStatus
+                  const prev = initiative.rag_status
+                  setOptRag(next)
+                  try {
+                    await initiativesService.updateRag(initiative.id, next)
+                    void load()
+                  } catch {
+                    setOptRag(prev)
+                  }
+                }}
+                className="pl-7 pr-8 py-1.5 text-sm text-text-primary bg-bg-subtle border border-border rounded cursor-pointer focus:outline-none focus:border-accent appearance-none"
+              >
+                {(Object.keys(RAG_LABEL) as RagStatus[]).map(r => (
+                  <option key={r} value={r}>{RAG_LABEL[r]}</option>
+                ))}
+              </select>
+              <ChevronDown size={12} strokeWidth={1.5} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
+            </div>
+          </div>
+
+          {/* Progress */}
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted">Progress</p>
+            <form
+              onSubmit={async e => {
+                e.preventDefault()
+                const val = Number((e.currentTarget.elements.namedItem('pct') as HTMLInputElement).value)
+                if (val >= 0 && val <= 100) {
+                  const prev = initiative.percent_complete
+                  setOptProgress(val)
+                  try {
+                    await initiativesService.updateProgress(initiative.id, val)
+                    void load()
+                  } catch {
+                    setOptProgress(prev)
+                  }
+                }
+              }}
+              className="flex items-center gap-2"
+            >
+              <input
+                name="pct"
+                type="number"
+                min={0}
+                max={100}
+                defaultValue={initiative.percent_complete}
+                key={initiative.percent_complete}
+                className="w-20 text-sm font-mono text-text-primary bg-bg-subtle border border-border rounded px-3 py-1.5 focus:border-accent focus:outline-none"
+              />
+              <span className="text-sm text-text-muted">%</span>
+              <button type="submit" className="text-sm font-medium text-text-inverse bg-accent hover:bg-accent-hover px-3 py-1.5 rounded transition-colors">
+                Update
+              </button>
+            </form>
+          </div>
+
         </div>
 
         {/* Progress bar */}
-        <div className="mt-5">
-          <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted">Progress</p>
-            <p className="text-xs font-mono text-text-muted">{initiative.percent_complete}%</p>
-          </div>
+        <div className="mt-4">
           <div className="w-full bg-bg-subtle rounded-full h-1.5 overflow-hidden">
             <div
               className="h-full bg-accent rounded-full transition-all duration-300"
-              style={{ width: `${initiative.percent_complete}%` }}
+              style={{ width: `${optProgress ?? initiative.percent_complete}%` }}
             />
           </div>
+          <p className="text-xs font-mono text-text-muted mt-1 text-right">{optProgress ?? initiative.percent_complete}%</p>
         </div>
       </div>
 
@@ -648,7 +1031,7 @@ export default function InitiativeDetailPage() {
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={[
-              'px-4 py-3 text-sm font-medium border-b-2 transition-colors',
+              'flex items-center gap-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors',
               activeTab === tab.key
                 ? 'border-accent text-text-primary'
                 : 'border-transparent text-text-muted hover:text-text-secondary',
@@ -656,14 +1039,24 @@ export default function InitiativeDetailPage() {
           >
             {tab.label}
             {tab.key === 'milestones' && initiative.milestones.length > 0 && (
-              <span className="ml-1.5 text-xs text-text-muted">({initiative.milestones.length})</span>
+              <span className="text-xs text-text-muted">({initiative.milestones.length})</span>
             )}
             {tab.key === 'risks' && initiative.risks.length > 0 && (
-              <span className="ml-1.5 text-xs text-text-muted">({initiative.risks.length})</span>
+              <span className="text-xs text-text-muted">({initiative.risks.length})</span>
             )}
+            <span
+              role="button"
+              aria-label={`Help for ${tab.label}`}
+              onClick={e => { e.stopPropagation(); setHelpTab(tab.key) }}
+              className="ml-0.5 text-text-muted hover:text-text-secondary transition-colors"
+            >
+              <HelpCircle size={12} strokeWidth={1.5} />
+            </span>
           </button>
         ))}
       </div>
+
+      {helpTab && <TabHelpModal tabKey={helpTab} onClose={() => setHelpTab(null)} />}
 
       {/* Tab content */}
       <div>

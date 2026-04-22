@@ -7,7 +7,15 @@ const FALLBACK: OrgGroup = {
   id: 'fallback',
   name: 'Transformation & Strategy',
   departments: [
-    { id: 'd0', name: 'Strategic Initiatives', units: [] },
+    {
+      id: 'd0',
+      name: 'D/H Strategic Initiatives',
+      units: [
+        { id: 'u7', name: 'Innovation & Solution Design' },
+        { id: 'u8', name: 'Transformation Delivery Unit' },
+        { id: 'u9', name: 'Strategic Platforms & Governance' },
+      ],
+    },
     {
       id: 'd1',
       name: 'Change Management',
@@ -121,7 +129,7 @@ export default function AdminOrgPage() {
                 <span className="font-syne font-semibold text-text-primary text-[15px]">{dept.name}</span>
                 {dept.units.length === 0 && (
                   <span className="ml-auto text-[11px] text-text-muted uppercase tracking-wider font-medium">
-                    Reports directly
+                    No divisions — reports directly
                   </span>
                 )}
               </div>

@@ -1,3 +1,4 @@
+import { req } from '../lib/api'
 import type {
   Initiative,
   InitiativeSummary,
@@ -16,25 +17,8 @@ import type {
   PilotStatus,
 } from '../types/initiatives'
 
+
 const BASE = '/api/initiatives'
-
-function authHeaders(): HeadersInit {
-  const token = localStorage.getItem('access_token')
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
-}
-
-async function req<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, { ...options, headers: authHeaders() })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({})) as { message?: string }
-    throw new Error(body.message ?? `Request failed: ${res.status}`)
-  }
-  if (res.status === 204) return undefined as unknown as T
-  return res.json() as Promise<T>
-}
 
 export const initiativesService = {
   list(): Promise<Initiative[]> {
