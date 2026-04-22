@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Loader2, Plus, CheckCircle2, AlertTriangle, Circle, XCircle, HelpCircle, X, ChevronDown } from 'lucide-react'
+import DetailTour from '../components/tour/DetailTour'
+import TourButton from '../components/tour/TourButton'
 import { initiativesService } from '../services/initiatives.service'
 import type {
   Initiative,
@@ -868,6 +870,7 @@ export default function InitiativeDetailPage() {
   const [optStatus, setOptStatus] = useState<InitiativeStatus | null>(null)
   const [optRag, setOptRag] = useState<RagStatus | null>(null)
   const [optProgress, setOptProgress] = useState<number | null>(null)
+  const [tourOpen, setTourOpen] = useState(false)
 
   async function load() {
     if (!id) return
@@ -902,17 +905,22 @@ export default function InitiativeDetailPage() {
 
   return (
     <div className="space-y-0">
-      {/* Back */}
-      <button
-        onClick={() => navigate('/initiatives')}
-        className="flex items-center gap-1.5 text-text-muted text-sm hover:text-text-secondary transition-colors mb-5"
-      >
-        <ArrowLeft size={14} strokeWidth={1.5} />
-        D/H Strategic Initiatives
-      </button>
+      <DetailTour run={tourOpen} onFinish={() => setTourOpen(false)} />
+
+      {/* Back + tour trigger */}
+      <div className="flex items-center justify-between mb-5">
+        <button
+          onClick={() => navigate('/initiatives')}
+          className="flex items-center gap-1.5 text-text-muted text-sm hover:text-text-secondary transition-colors"
+        >
+          <ArrowLeft size={14} strokeWidth={1.5} />
+          D/H Strategic Initiatives
+        </button>
+        <TourButton onClick={() => setTourOpen(true)} />
+      </div>
 
       {/* Header block */}
-      <div className="bg-bg-surface border border-border rounded-md p-6 mb-6">
+      <div className="tour-detail-header bg-bg-surface border border-border rounded-md p-6 mb-6">
         <div className="flex items-start justify-between gap-4 mb-4">
           <h1 className="font-syne font-bold text-text-primary text-2xl leading-tight">{initiative.title}</h1>
           {/* Status selector */}
@@ -929,7 +937,7 @@ export default function InitiativeDetailPage() {
                 setOptStatus(prev)
               }
             }}
-            className={`text-[11px] font-medium uppercase tracking-wider px-3 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent flex-shrink-0 ${STATUS_STYLE[optStatus ?? initiative.status]}`}
+            className={`tour-detail-status text-[11px] font-medium uppercase tracking-wider px-3 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent flex-shrink-0 ${STATUS_STYLE[optStatus ?? initiative.status]}`}
           >
             {(Object.keys(STATUS_LABEL) as InitiativeStatus[]).map(s => (
               <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -947,7 +955,7 @@ export default function InitiativeDetailPage() {
         <div className="mt-5 flex items-end gap-4 flex-wrap">
 
           {/* RAG */}
-          <div className="flex flex-col gap-1.5">
+          <div className="tour-detail-rag flex flex-col gap-1.5">
             <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted">RAG Status</p>
             <div className="relative">
               <span className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full pointer-events-none ${RAG_DOT[optRag ?? initiative.rag_status]}`} />
@@ -975,7 +983,7 @@ export default function InitiativeDetailPage() {
           </div>
 
           {/* Progress */}
-          <div className="flex flex-col gap-1.5">
+          <div className="tour-detail-progress flex flex-col gap-1.5">
             <p className="text-[11px] font-medium uppercase tracking-widest text-text-muted">Progress</p>
             <form
               onSubmit={async e => {
@@ -1025,12 +1033,13 @@ export default function InitiativeDetailPage() {
       </div>
 
       {/* Tab strip */}
-      <div className="border-b border-border mb-6 flex items-center gap-0">
+      <div className="tour-detail-tabs border-b border-border mb-6 flex items-center gap-0">
         {TABS.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={[
+              `tour-detail-tab-${tab.key}`,
               'flex items-center gap-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors',
               activeTab === tab.key
                 ? 'border-accent text-text-primary'

@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { Plus, X, Loader2, ChevronRight, AlertCircle, HelpCircle } from 'lucide-react'
 import { initiativesService } from '../services/initiatives.service'
 import type { Initiative, InitiativeStatus, RagStatus, CreateInitiativePayload } from '../types/initiatives'
+import RegistryTour from '../components/tour/RegistryTour'
+import TourButton from '../components/tour/TourButton'
 
 // ── Badges & indicators ───────────────────────────────────────────────────────
 
@@ -197,6 +199,7 @@ export default function InitiativeRegistryPage() {
   const [statusFilter, setStatusFilter] = useState<InitiativeStatus | 'ALL'>('ALL')
   const [search, setSearch] = useState('')
   const [helpOpen, setHelpOpen] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
 
   useEffect(() => {
     initiativesService.list()
@@ -215,7 +218,9 @@ export default function InitiativeRegistryPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 tour-registry-page">
+      <RegistryTour run={tourOpen} onFinish={() => setTourOpen(false)} />
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -226,7 +231,7 @@ export default function InitiativeRegistryPage() {
         </div>
         <button
           onClick={() => setDrawerOpen(true)}
-          className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-2 rounded transition-colors"
+          className="tour-registry-new flex items-center gap-2 bg-accent hover:bg-accent-hover text-text-inverse text-sm font-medium px-4 py-2 rounded transition-colors"
         >
           <Plus size={15} strokeWidth={1.5} />
           New Initiative
@@ -239,9 +244,9 @@ export default function InitiativeRegistryPage() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search initiatives…"
-          className="bg-bg-surface border border-border rounded px-3 py-2 text-text-primary text-sm placeholder:text-text-muted focus:border-accent focus:outline-none w-64"
+          className="tour-registry-search bg-bg-surface border border-border rounded px-3 py-2 text-text-primary text-sm placeholder:text-text-muted focus:border-accent focus:outline-none w-64"
         />
-        <div className="flex items-center gap-1">
+        <div className="tour-registry-filters flex items-center gap-1">
           {STATUS_FILTERS.map(s => (
             <button
               key={s}
@@ -257,13 +262,16 @@ export default function InitiativeRegistryPage() {
             </button>
           ))}
         </div>
-        <button
-          onClick={() => setHelpOpen(true)}
-          aria-label="Terminology guide"
-          className="w-8 h-8 flex items-center justify-center rounded text-text-muted hover:text-text-secondary hover:bg-bg-subtle transition-colors ml-auto"
-        >
-          <HelpCircle size={16} strokeWidth={1.5} />
-        </button>
+        <div className="flex items-center gap-2 ml-auto">
+          <TourButton onClick={() => setTourOpen(true)} />
+          <button
+            onClick={() => setHelpOpen(true)}
+            aria-label="Terminology guide"
+            className="tour-registry-help w-8 h-8 flex items-center justify-center rounded text-text-muted hover:text-text-secondary hover:bg-bg-subtle transition-colors"
+          >
+            <HelpCircle size={16} strokeWidth={1.5} />
+          </button>
+        </div>
       </div>
 
       {helpOpen && createPortal(
@@ -337,7 +345,7 @@ export default function InitiativeRegistryPage() {
       )}
 
       {/* Table */}
-      <div className="bg-bg-surface border border-border rounded-md overflow-hidden">
+      <div className="tour-registry-table bg-bg-surface border border-border rounded-md overflow-hidden">
         {loading ? (
           <div className="py-16 flex items-center justify-center">
             <Loader2 size={20} strokeWidth={1.5} className="animate-spin text-text-muted" />

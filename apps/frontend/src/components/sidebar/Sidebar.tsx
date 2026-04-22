@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   FileText,
@@ -8,6 +9,7 @@ import {
   Building2,
   Rocket,
   X,
+  LogOut,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -78,6 +80,13 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
+  const navigate = useNavigate()
+
+  function logout() {
+    localStorage.removeItem('access_token')
+    navigate('/login')
+  }
+
   return (
     <>
       {/*
@@ -131,16 +140,23 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           ))}
         </nav>
 
-        {/* User info */}
+        {/* User info + logout */}
         <div className="border-t border-[#242D40] px-4 py-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-[#C41230] flex items-center justify-center flex-shrink-0">
               <span className="text-white text-xs font-semibold">GD</span>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-white text-[13px] font-medium leading-tight truncate">Group Director</p>
               <p className="text-[#5C6480] text-[11px] leading-tight mt-0.5 font-mono truncate">gd@nrs.gov.ng</p>
             </div>
+            <button
+              onClick={logout}
+              aria-label="Log out"
+              className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded text-[#5C6480] hover:text-[#C41230] hover:bg-[rgba(196,18,48,0.1)] transition-colors"
+            >
+              <LogOut size={15} strokeWidth={1.5} />
+            </button>
           </div>
         </div>
       </aside>
