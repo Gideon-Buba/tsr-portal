@@ -34,7 +34,14 @@ export class ReviewsService {
   }
 
   private async deptReview(report: Report, dto: CreateReviewDto, user: AuthenticatedUser): Promise<ReportReview> {
-    if (report.department_id !== user.department_id) {
+    // Unit reports have null department_id — resolve via their unit
+    const deptId =
+      report.department_id ??
+      (report.unit_id
+        ? (await this.prisma.unit.findUnique({ where: { id: report.unit_id } }))?.department_id
+        : null);
+
+    if (deptId !== user.department_id) {
       throw new ForbiddenException('Cannot review report outside your department');
     }
     if (report.status !== ReportStatus.SUBMITTED) {

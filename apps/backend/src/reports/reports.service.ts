@@ -5,14 +5,14 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Report, ReportStatus, UserRole } from '@prisma/client';
+import { ReportStatus, UserRole } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(user: AuthenticatedUser): Promise<Report[]> {
+  async findAll(user: AuthenticatedUser) {
     if (user.role === UserRole.GD || user.role === UserRole.ADMIN) {
       return this.prisma.report.findMany({
         include: { period: true, department: true, unit: true },
@@ -20,8 +20,13 @@ export class ReportsService {
     }
     if (user.role === UserRole.DEPT_HEAD) {
       return this.prisma.report.findMany({
-        where: { department_id: user.department_id ?? undefined },
-        include: { period: true, unit: true },
+        where: {
+          OR: [
+            { department_id: user.department_id ?? undefined },
+            { unit: { department_id: user.department_id ?? undefined } },
+          ],
+        },
+        include: { period: true, department: true, unit: true },
       });
     }
     // UNIT_HEAD sees only their report
@@ -31,7 +36,7 @@ export class ReportsService {
     });
   }
 
-  async findOne(id: string, user: AuthenticatedUser): Promise<Report> {
+  async findOne(id: string, user: AuthenticatedUser) {
     const report = await this.prisma.report.findUnique({
       where: { id },
       include: { period: true, department: true, unit: true, reviews: true },
@@ -41,7 +46,7 @@ export class ReportsService {
     return report;
   }
 
-  async submit(id: string, user: AuthenticatedUser): Promise<Report> {
+  async submit(id: string, user: AuthenticatedUser) {
     const report = await this.findOne(id, user);
     if (report.status !== ReportStatus.DRAFT && report.status !== ReportStatus.RETURNED) {
       throw new BadRequestException('Only DRAFT or RETURNED reports can be submitted');
@@ -61,9 +66,16 @@ export class ReportsService {
     });
   }
 
-  private assertAccess(report: Report, user: AuthenticatedUser): void {
+  private assertAccess(
+    report: { department_id: string | null; unit_id: string | null; unit?: { department_id: string } | null },
+    user: AuthenticatedUser,
+  ): void {
     if (user.role === UserRole.GD || user.role === UserRole.ADMIN) return;
-    if (user.role === UserRole.DEPT_HEAD && report.department_id === user.department_id) return;
+    if (user.role === UserRole.DEPT_HEAD) {
+      if (report.department_id === user.department_id) return;
+      if (report.unit?.department_id === user.department_id) return;
+      throw new ForbiddenException('Access denied');
+    }
     if (user.role === UserRole.UNIT_HEAD && report.unit_id === user.unit_id) return;
     throw new ForbiddenException('Access denied');
   }

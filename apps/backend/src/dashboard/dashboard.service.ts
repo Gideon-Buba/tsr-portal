@@ -22,8 +22,19 @@ export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getSummary(): Promise<DashboardSummary> {
+    const SUBMITTED_OR_BEYOND: ReportStatus[] = [
+      ReportStatus.SUBMITTED,
+      ReportStatus.DEPT_REVIEWED,
+      ReportStatus.GD_REVIEWED,
+    ];
+
     const [departments, openPeriods, reports] = await Promise.all([
-      this.prisma.department.findMany({ include: { reports: true } }),
+      this.prisma.department.findMany({
+        include: {
+          reports: true,
+          units: { include: { reports: true } },
+        },
+      }),
       this.prisma.reportingPeriod.count({ where: { status: PeriodStatus.OPEN } }),
       this.prisma.report.findMany(),
     ]);
@@ -33,17 +44,21 @@ export class DashboardService {
       return acc;
     }, {});
 
-    const deptSummaries: DepartmentSummary[] = departments.map((d) => ({
-      id: d.id,
-      name: d.name,
-      report_count: d.reports.length,
-      submitted_count: d.reports.filter((r) =>
-        (
-          [ReportStatus.SUBMITTED, ReportStatus.DEPT_REVIEWED, ReportStatus.GD_REVIEWED] as ReportStatus[]
-        ).includes(r.status),
-      ).length,
-      reviewed_count: d.reports.filter((r) => r.status === ReportStatus.GD_REVIEWED).length,
-    }));
+    const deptSummaries: DepartmentSummary[] = departments.map((d) => {
+      const allReports = [
+        ...d.reports,
+        ...d.units.flatMap((u) => u.reports),
+      ];
+      return {
+        id: d.id,
+        name: d.name,
+        report_count: allReports.length,
+        submitted_count: allReports.filter((r) =>
+          (SUBMITTED_OR_BEYOND as ReportStatus[]).includes(r.status),
+        ).length,
+        reviewed_count: allReports.filter((r) => r.status === ReportStatus.GD_REVIEWED).length,
+      };
+    });
 
     return {
       total_departments: departments.length,

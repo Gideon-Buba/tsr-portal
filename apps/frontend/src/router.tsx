@@ -11,6 +11,25 @@ import AdminPeriodsPage from './pages/AdminPeriodsPage'
 import AdminOrgPage from './pages/AdminOrgPage'
 import InitiativeRegistryPage from './pages/InitiativeRegistryPage'
 import InitiativeDetailPage from './pages/InitiativeDetailPage'
+import ReportDetailPage from './pages/ReportDetailPage'
+
+function roleHome(): string {
+  try {
+    const token = localStorage.getItem('access_token')
+    if (!token) return '/login'
+    const payload = JSON.parse(atob(token.split('.')[1])) as { role: string }
+    if (payload.role === 'ADMIN') return '/admin/users'
+    if (payload.role === 'UNIT_HEAD') return '/reports'
+    if (payload.role === 'DEPT_HEAD') return '/initiatives'
+    return '/dashboard'
+  } catch {
+    return '/login'
+  }
+}
+
+function RoleHome() {
+  return <Navigate to={roleHome()} replace />
+}
 
 export const router = createBrowserRouter([
   {
@@ -21,11 +40,12 @@ export const router = createBrowserRouter([
     path: '/',
     element: <ShellLayout />,
     children: [
-      { index: true,                         element: <Navigate to="/dashboard" replace /> },
+      { index: true,                         element: <RoleHome /> },
       { path: 'dashboard',                   element: <GDDashboardPage /> },
       { path: 'initiatives',                 element: <InitiativeRegistryPage /> },
       { path: 'initiatives/:id',             element: <InitiativeDetailPage /> },
       { path: 'reports',                     element: <AllReportsPage /> },
+      { path: 'reports/:reportId',           element: <ReportDetailPage /> },
       { path: 'reports/:reportId/submit',    element: <ReportSubmissionPage /> },
       { path: 'reports/:reportId/review',    element: <ReviewViewPage /> },
       { path: 'reviews',                     element: <ReviewQueuePage /> },
@@ -36,6 +56,6 @@ export const router = createBrowserRouter([
   },
   {
     path: '*',
-    element: <Navigate to="/dashboard" replace />,
+    element: <RoleHome />,
   },
 ])

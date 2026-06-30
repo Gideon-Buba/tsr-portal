@@ -7,10 +7,19 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
-import { UserStatus } from '@prisma/client';
+import { Department, Unit, UserStatus } from '@prisma/client';
 import { LoginDto } from './dto/login.dto';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
+
+export interface MeResponse {
+  id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  department: Pick<Department, 'id' | 'name'> | null;
+  unit: Pick<Unit, 'id' | 'name'> | null;
+}
 
 @Injectable()
 export class AuthService {
@@ -74,5 +83,20 @@ export class AuthService {
 
     const payload: JwtPayload = { sub: updated.id, email: updated.email, role: updated.role };
     return { access_token: this.jwt.sign(payload) };
+  }
+
+  async getMe(userId: string): Promise<MeResponse> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { department: true, unit: true },
+    });
+    return {
+      id: user.id,
+      full_name: user.full_name,
+      email: user.email,
+      role: user.role,
+      department: user.department ? { id: user.department.id, name: user.department.name } : null,
+      unit: user.unit ? { id: user.unit.id, name: user.unit.name } : null,
+    };
   }
 }

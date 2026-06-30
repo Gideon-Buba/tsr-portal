@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { Plus, X, Loader2, ChevronRight, AlertCircle, HelpCircle } from 'lucide-react'
+import { Plus, X, Loader2, ChevronRight, AlertCircle, HelpCircle, AlertTriangle } from 'lucide-react'
 import { initiativesService } from '../services/initiatives.service'
 import type { Initiative, InitiativeStatus, RagStatus, CreateInitiativePayload } from '../types/initiatives'
 import RegistryTour from '../components/tour/RegistryTour'
@@ -195,6 +195,7 @@ export default function InitiativeRegistryPage() {
   const navigate = useNavigate()
   const [initiatives, setInitiatives] = useState<Initiative[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState<InitiativeStatus | 'ALL'>('ALL')
   const [search, setSearch] = useState('')
@@ -204,7 +205,7 @@ export default function InitiativeRegistryPage() {
   useEffect(() => {
     initiativesService.list()
       .then(setInitiatives)
-      .catch(() => setInitiatives(MOCK_INITIATIVES))
+      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Failed to load initiatives'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -350,6 +351,12 @@ export default function InitiativeRegistryPage() {
           <div className="py-16 flex items-center justify-center">
             <Loader2 size={20} strokeWidth={1.5} className="animate-spin text-text-muted" />
           </div>
+        ) : loadError ? (
+          <div className="py-16 flex flex-col items-center justify-center gap-2">
+            <AlertTriangle size={20} strokeWidth={1.5} className="text-danger" />
+            <p className="text-text-secondary font-medium text-[15px]">Could not load initiatives</p>
+            <p className="text-text-muted text-sm">{loadError}</p>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-text-secondary font-medium text-[15px]">No initiatives found</p>
@@ -414,95 +421,3 @@ export default function InitiativeRegistryPage() {
   )
 }
 
-// ── Mock data (fallback when API is offline) ──────────────────────────────────
-
-const MOCK_INITIATIVES: Initiative[] = [
-  {
-    id: '1',
-    title: 'Enterprise Tax Digitalisation Programme',
-    description: 'End-to-end digitisation of tax filing and payment systems across all 36 states.',
-    sponsor: 'Director General, NRS',
-    department_owner: 'D/H Strategic Initiatives',
-    status: 'ACTIVE',
-    rag_status: 'ON_TRACK',
-    percent_complete: 62,
-    start_date: '2025-01-15',
-    target_date: '2026-12-31',
-    actual_completion_date: null,
-    created_by: { id: '1', full_name: 'Group Director', email: 'gd@nrs.gov.ng' },
-    assigned_to: null,
-    milestones: [],
-    risks: [],
-    pilots: [],
-    updates: [],
-    handover: null,
-    created_at: '2025-01-10T08:00:00Z',
-    updated_at: '2026-04-15T10:30:00Z',
-  },
-  {
-    id: '2',
-    title: 'Taxpayer Education & Awareness Campaign',
-    description: 'Nationwide campaign to improve voluntary compliance rates.',
-    sponsor: 'Commissioner, Operations',
-    department_owner: 'Change Management',
-    status: 'ACTIVE',
-    rag_status: 'AT_RISK',
-    percent_complete: 38,
-    start_date: '2025-03-01',
-    target_date: '2026-09-30',
-    actual_completion_date: null,
-    created_by: { id: '1', full_name: 'Group Director' },
-    assigned_to: null,
-    milestones: [],
-    risks: [],
-    pilots: [],
-    updates: [],
-    handover: null,
-    created_at: '2025-02-20T09:00:00Z',
-    updated_at: '2026-04-10T14:00:00Z',
-  },
-  {
-    id: '3',
-    title: 'Single Window Modernisation',
-    description: 'Consolidation of all taxpayer-facing services into a unified portal.',
-    sponsor: 'Director General, NRS',
-    department_owner: 'Single Window Operations',
-    status: 'PIPELINE',
-    rag_status: 'ON_TRACK',
-    percent_complete: 5,
-    start_date: null,
-    target_date: '2027-06-30',
-    actual_completion_date: null,
-    created_by: { id: '1', full_name: 'Group Director' },
-    assigned_to: null,
-    milestones: [],
-    risks: [],
-    pilots: [],
-    updates: [],
-    handover: null,
-    created_at: '2026-01-05T08:00:00Z',
-    updated_at: '2026-04-01T11:00:00Z',
-  },
-  {
-    id: '4',
-    title: 'M&E Framework Overhaul',
-    description: 'Complete redesign of monitoring and evaluation processes for all departments.',
-    sponsor: 'Group Director, T&S',
-    department_owner: 'Monitoring & Evaluation',
-    status: 'COMPLETED',
-    rag_status: 'COMPLETED',
-    percent_complete: 100,
-    start_date: '2024-06-01',
-    target_date: '2025-12-31',
-    actual_completion_date: '2025-11-30',
-    created_by: { id: '1', full_name: 'Group Director' },
-    assigned_to: null,
-    milestones: [],
-    risks: [],
-    pilots: [],
-    updates: [],
-    handover: null,
-    created_at: '2024-05-20T09:00:00Z',
-    updated_at: '2025-12-01T15:00:00Z',
-  },
-]

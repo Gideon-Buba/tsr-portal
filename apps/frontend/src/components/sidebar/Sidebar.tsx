@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
 import {
   LayoutDashboard,
   FileText,
@@ -13,6 +14,24 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+interface MeResponse {
+  id: string
+  full_name: string
+  email: string
+  role: string
+  department: { id: string; name: string } | null
+  unit: { id: string; name: string } | null
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .toUpperCase()
+}
+
 interface NavItem {
   label: string
   to: string
@@ -24,35 +43,63 @@ interface NavGroup {
   items: NavItem[]
 }
 
-const navGroups: NavGroup[] = [
-  {
-    label: 'Overview',
-    items: [
-      { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
-    ],
-  },
-  {
-    label: 'D/H Strategic Initiatives',
-    items: [
-      { label: 'Initiative Registry', to: '/initiatives', icon: Rocket },
-    ],
-  },
-  {
-    label: 'Reports',
-    items: [
-      { label: 'All Reports',   to: '/reports', icon: FileText       },
-      { label: 'Review Queue',  to: '/reviews', icon: ClipboardCheck },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { label: 'Users',         to: '/admin/users',    icon: Users     },
-      { label: 'Periods',       to: '/admin/periods',  icon: Calendar  },
-      { label: 'Org Structure', to: '/admin/org',      icon: Building2 },
-    ],
-  },
-]
+const ALL_NAV_GROUPS: Record<string, NavGroup[]> = {
+  GD: [
+    {
+      label: 'Overview',
+      items: [{ label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard }],
+    },
+    {
+      label: 'D/H Strategic Initiatives',
+      items: [{ label: 'Initiative Registry', to: '/initiatives', icon: Rocket }],
+    },
+    {
+      label: 'Reports',
+      items: [
+        { label: 'All Reports',  to: '/reports', icon: FileText       },
+        { label: 'Review Queue', to: '/reviews', icon: ClipboardCheck },
+      ],
+    },
+    {
+      label: 'Administration',
+      items: [
+        { label: 'Periods',       to: '/admin/periods', icon: Calendar  },
+        { label: 'Org Structure', to: '/admin/org',     icon: Building2 },
+      ],
+    },
+  ],
+  ADMIN: [
+    {
+      label: 'Administration',
+      items: [
+        { label: 'Users',         to: '/admin/users',   icon: Users     },
+        { label: 'Periods',       to: '/admin/periods', icon: Calendar  },
+        { label: 'Org Structure', to: '/admin/org',     icon: Building2 },
+      ],
+    },
+  ],
+  DEPT_HEAD: [
+    {
+      label: 'D/H Strategic Initiatives',
+      items: [{ label: 'Initiative Registry', to: '/initiatives', icon: Rocket }],
+    },
+    {
+      label: 'Reports',
+      items: [
+        { label: 'All Reports',  to: '/reports', icon: FileText       },
+        { label: 'Review Queue', to: '/reviews', icon: ClipboardCheck },
+      ],
+    },
+  ],
+  UNIT_HEAD: [
+    {
+      label: 'Reports',
+      items: [
+        { label: 'My Report', to: '/reports', icon: FileText },
+      ],
+    },
+  ],
+}
 
 function NavItemRow({ item }: { item: NavItem }) {
   const Icon = item.icon
@@ -81,6 +128,16 @@ interface SidebarProps {
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const navigate = useNavigate()
+  const [me, setMe] = useState<MeResponse | null>(null)
+
+  useEffect(() => {
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${localStorage.getItem('access_token') ?? ''}` },
+    })
+      .then((r) => (r.ok ? (r.json() as Promise<MeResponse>) : Promise.reject()))
+      .then(setMe)
+      .catch(() => {})
+  }, [])
 
   function logout() {
     localStorage.removeItem('access_token')
@@ -107,12 +164,12 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Logo + mobile close */}
         <div className="flex items-center justify-between gap-3 px-4 py-4 border-b border-[#242D40]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-md bg-[#C41230] flex items-center justify-center flex-shrink-0 shadow-lg shadow-red-900/30">
-              <span className="font-syne font-bold text-white text-sm leading-none">T</span>
+            <div className="flex-shrink-0 bg-white rounded px-1.5 py-1">
+              <img src="/nrs-logo.png" alt="NRS" className="h-5 w-auto" />
             </div>
             <div className="min-w-0">
               <p className="font-syne font-semibold text-white text-[13px] leading-tight truncate">TSR Portal</p>
-              <p className="text-[#5C6480] text-[11px] leading-tight mt-0.5 truncate">NRS · T&amp;S Group</p>
+              <p className="text-[#5C6480] text-[11px] leading-tight mt-0.5 truncate">T&amp;S Group</p>
             </div>
           </div>
 
@@ -128,7 +185,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto py-2">
-          {navGroups.map((group) => (
+          {(ALL_NAV_GROUPS[me?.role ?? ''] ?? ALL_NAV_GROUPS['GD']).map((group) => (
             <div key={group.label} className="mb-1">
               <p className="px-5 pt-5 pb-1 text-[10px] font-medium uppercase tracking-widest text-[#3E4560]">
                 {group.label}
@@ -144,11 +201,17 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         <div className="border-t border-[#242D40] px-4 py-4">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-[#C41230] flex items-center justify-center flex-shrink-0">
-              <span className="text-white text-xs font-semibold">GD</span>
+              <span className="text-white text-xs font-semibold">
+                {me ? initials(me.full_name) : '…'}
+              </span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-white text-[13px] font-medium leading-tight truncate">Group Director</p>
-              <p className="text-[#5C6480] text-[11px] leading-tight mt-0.5 font-mono truncate">gd@nrs.gov.ng</p>
+              <p className="text-white text-[13px] font-medium leading-tight truncate">
+                {me?.full_name ?? '—'}
+              </p>
+              <p className="text-[#5C6480] text-[11px] leading-tight mt-0.5 font-mono truncate">
+                {me?.email ?? '—'}
+              </p>
             </div>
             <button
               onClick={logout}

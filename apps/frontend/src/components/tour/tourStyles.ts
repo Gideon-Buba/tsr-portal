@@ -1,4 +1,4 @@
-import type { Styles } from 'react-joyride'
+import type { Styles } from '../../lib/joyride'
 
 export const tourStyles: Partial<Styles> = {
   options: {

@@ -41,4 +41,10 @@ export class PeriodsController {
   reopen(@Param('id') id: string) {
     return this.periodsService.reopen(id);
   }
+
+  @Post(':id/regenerate-reports')
+  @Roles(UserRole.ADMIN, UserRole.GD)
+  regenerateReports(@Param('id') id: string) {
+    return this.periodsService.regenerateReports(id);
+  }
 }

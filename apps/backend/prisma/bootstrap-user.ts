@@ -3,6 +3,7 @@
  * Run once: npx ts-node -e "require('./prisma/bootstrap-user')"
  * or:       yarn ts-node prisma/bootstrap-user.ts
  */
+import 'dotenv/config'
 import { PrismaClient, UserRole, UserStatus } from '@prisma/client'
 import * as argon2 from 'argon2'
 

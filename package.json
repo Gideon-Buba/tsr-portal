@@ -2,10 +2,16 @@
   "name": "tsr",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "apps/backend",
-    "apps/frontend"
-  ],
+  "workspaces": {
+    "packages": [
+      "apps/backend",
+      "apps/frontend"
+    ],
+    "nohoist": [
+      "@tsr/backend/typescript",
+      "@tsr/backend/typescript/**"
+    ]
+  },
   "scripts": {
     "dev:backend": "yarn workspace @tsr/backend dev",
     "dev:frontend": "yarn workspace @tsr/frontend dev",

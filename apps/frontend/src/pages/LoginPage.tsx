@@ -51,7 +51,18 @@ export default function LoginPage() {
 
       const data = (await res.json()) as { access_token: string }
       localStorage.setItem('access_token', data.access_token)
-      window.location.href = '/dashboard'
+
+      // Decode role from JWT payload (base64, no signature check needed client-side)
+      const payload = JSON.parse(atob(data.access_token.split('.')[1])) as { role: string }
+      if (payload.role === 'ADMIN') {
+        window.location.href = '/admin/users'
+      } else if (payload.role === 'UNIT_HEAD') {
+        window.location.href = '/reports'
+      } else if (payload.role === 'DEPT_HEAD') {
+        window.location.href = '/initiatives'
+      } else {
+        window.location.href = '/dashboard'
+      }
     } catch {
       setErrorMsg('Could not reach the server. Try again.')
     } finally {
@@ -113,24 +124,19 @@ export default function LoginPage() {
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{
-              width: 38,
-              height: 38,
-              borderRadius: 9,
-              background: '#C41230',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              background: '#fff',
+              borderRadius: 6,
+              padding: '5px 8px',
               flexShrink: 0,
-              boxShadow: '0 4px 12px rgba(196,18,48,0.35)',
             }}>
-              <span style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, color: '#fff', fontSize: 16, lineHeight: 1 }}>T</span>
+              <img src="/nrs-logo.png" alt="NRS" style={{ height: 24, width: 'auto', display: 'block' }} />
             </div>
             <div>
               <p style={{ fontFamily: 'Syne, sans-serif', fontWeight: 700, color: '#fff', fontSize: 14, lineHeight: 1.2, margin: 0 }}>
                 TSR Portal
               </p>
               <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, margin: '2px 0 0', letterSpacing: '0.03em' }}>
-                Nigeria Revenue Service
+                T&amp;S Group
               </p>
             </div>
           </div>
@@ -203,15 +209,12 @@ export default function LoginPage() {
 
           {/* Mobile-only logo */}
           <div className="flex md:hidden items-center gap-3 mb-10">
-            <div style={{
-              width: 36, height: 36, borderRadius: 8, background: '#C41230',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-            }}>
-              <span style={{ fontFamily: 'Syne, sans-serif', fontWeight: 800, color: '#fff', fontSize: 15 }}>T</span>
+            <div style={{ background: '#18202E', borderRadius: 6, padding: '5px 8px', flexShrink: 0 }}>
+              <img src="/nrs-logo.png" alt="NRS" style={{ height: 22, width: 'auto', display: 'block' }} />
             </div>
             <div>
               <p style={{ fontFamily: 'Syne, sans-serif', fontWeight: 700, fontSize: 14, margin: 0 }}>TSR Portal</p>
-              <p style={{ fontSize: 11, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>Nigeria Revenue Service</p>
+              <p style={{ fontSize: 11, color: 'var(--color-text-muted)', margin: '2px 0 0' }}>T&amp;S Group</p>
             </div>
           </div>
 
